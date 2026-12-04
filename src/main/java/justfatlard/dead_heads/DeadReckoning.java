@@ -75,6 +75,11 @@ public final class DeadReckoning {
 		visited.remove(player);
 	}
 
+	/** Every tour, for a server that is stopping: the heads they visited are in this world only. */
+	public static void forgetAll() {
+		visited.clear();
+	}
+
 	/** One swallow: the next place on the list, or the end of it. */
 	public static void drink(ServerPlayer player) {
 		Set<GlobalPos> seen = visited.computeIfAbsent(player.getUUID(), uuid -> ConcurrentHashMap.newKeySet());

@@ -78,6 +78,15 @@ public class DeadHeadManager {
 		unlockNextDeath.add(player);
 	}
 
+	/**
+	 * What is waiting on players, for a server that is stopping: a compass held for a respawn
+	 * points into this world, and singleplayer opens the next one in the same game.
+	 */
+	public static void forgetPlayers() {
+		pendingCompasses.clear();
+		unlockNextDeath.clear();
+	}
+
 	/** Places another mod gives heads a lock time of their own, in minutes. */
 	private static final List<BiFunction<ServerLevel, BlockPos, Integer>> LOCK_TIMES = new CopyOnWriteArrayList<>();
 

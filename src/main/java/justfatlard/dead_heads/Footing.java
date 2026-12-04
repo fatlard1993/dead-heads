@@ -46,6 +46,11 @@ public final class Footing {
 		return lastGround.get(player);
 	}
 
+	/** Every player's ground, for a server that is stopping: the next world's ground is not this one's. */
+	public static void forgetAll() {
+		lastGround.clear();
+	}
+
 	/**
 	 * Something that holds a player up. A skull holds one up only while something holds the skull
 	 * up: emptying a head removes the block, and standing on it was standing on nothing.
