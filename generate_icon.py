@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
-"""Generate Dead Heads' mod menu icon: a player head, cut from the vanilla
-default skin.
+"""Generate Dead Heads' mod menu icon: the moment after a death. A player
+head sits on the stone where its owner fell, soul flames rising off it, a
+couple of XP orbs (which the mod leaves to drop as vanilla does) beside it,
+and the death compass in the foreground with its needle on the head.
 
 Pure stdlib PNG reader and writer (zlib + struct) so it runs without Pillow,
 the same script generated art approach as the rest of the suite. Deterministic:
@@ -203,21 +205,127 @@ def blit(dst, src, dx, dy, sx=0, sy=0, w=None, h=None):
     for y in range(h):
         for x in range(w):
             px = src[sy + y][sx + x]
-            if px[3]:
+            if px[3] and 0 <= dy + y < len(dst) and 0 <= dx + x < len(dst[0]):
                 dst[dy + y][dx + x] = px
 
 
+def shade(px, f):
+    r, g, b, a = px
+    return (min(255, int(r * f)), min(255, int(g * f)), min(255, int(b * f)), a)
+
+
+def tint(px, c):
+    r, g, b, a = px
+    return (r * c[0] // 255, g * c[1] // 255, b * c[2] // 255, a)
+
+
+def face(dst, tex, rect, origin, U, V, f=1.0):
+    """Map a texture rectangle onto the parallelogram origin + a*U + b*V by
+    inverse affine sampling, nearest neighbour: one texel per U/V step."""
+    u0, v0, w, h = rect
+    ox, oy = origin
+    det = U[0] * V[1] - U[1] * V[0]
+    xs = [ox, ox + U[0] * w, ox + V[0] * h, ox + U[0] * w + V[0] * h]
+    ys = [oy, oy + U[1] * w, oy + V[1] * h, oy + U[1] * w + V[1] * h]
+    for y in range(max(0, int(min(ys))), min(len(dst), int(max(ys)) + 1)):
+        for x in range(max(0, int(min(xs))), min(len(dst[0]), int(max(xs)) + 1)):
+            px, py = x + 0.5 - ox, y + 0.5 - oy
+            a = (px * V[1] - py * V[0]) / det
+            b = (U[0] * py - U[1] * px) / det
+            if 0 <= a < w and 0 <= b < h:
+                c = tex[v0 + int(b)][u0 + int(a)]
+                if c[3]:
+                    dst[y][x] = shade(c, f)
+
+
+def head(dst, skin, fx, fy, s, depth):
+    """A player head in three-quarter (oblique) view, its front-bottom-left
+    corner at (fx, fy): the face square on, the wearer's left side receding
+    along depth, the top above. Skin layer then hat layer."""
+    top_left = (fx, fy - 8 * s)
+    top_right = (fx + 8 * s, fy - 8 * s)
+    back_left = (fx + 8 * depth[0], fy - 8 * s + 8 * depth[1])
+    for off in (0, 32):
+        face(dst, skin, (8 + off, 8, 8, 8), top_left, (s, 0), (0, s), 1.0)
+        face(dst, skin, (16 + off, 8, 8, 8), top_right, depth, (0, s), 0.72)
+        face(dst, skin, (8 + off, 0, 8, 8), back_left, (s, 0),
+             (-depth[0], -depth[1]), 1.12)
+
+
+def outline(dst, sprite, colour):
+    """A 1px outline on dst around the opaque pixels of sprite."""
+    h, w = len(dst), len(dst[0])
+    for y in range(h):
+        for x in range(w):
+            if sprite[y][x][3]:
+                continue
+            for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                nx, ny = x + dx, y + dy
+                if 0 <= nx < w and 0 <= ny < h and sprite[ny][nx][3]:
+                    dst[y][x] = colour
+                    break
+
+
+def layer(dst, sprite):
+    for y, row in enumerate(sprite):
+        for x, px in enumerate(row):
+            if px[3]:
+                dst[y][x] = px
+
+
+SIZE = 128
+SKY = (18, 20, 34, 255)
+HORIZON = 50
+HEAD_AT, HEAD_SCALE, HEAD_DEPTH = (36, 106), 6, (3, -2)
+FLAMES = ((48, 28, 2), (62, 12, 3), (84, 24, 2))    # x, y, scale
+ORBS = ((1, 90, 98), (2, 104, 88), (0, 82, 108))  # cell, x, y
+ORB_TINT = (190, 255, 60)      # the game tints the grey orb sheet green-yellow
+COMPASS_FRAME, COMPASS_AT, COMPASS_SCALE = 19, (4, 94), 2   # needle up-right
+
+
 def build_icon():
-    """A player head, because a player head holding your death drops is what
-    the mod places. Face plus hat layer, cut from the default skin."""
+    canvas = blank(SIZE, SIZE)
+
+    # night sky over a stone floor
+    stone = vanilla("block/stone.png")
+    for y in range(SIZE):
+        for x in range(SIZE):
+            canvas[y][x] = (SKY if y < HORIZON
+                            else stone[((y - HORIZON) // 4) % 16][(x // 4) % 16])
+
+    # soul flames rising off it, behind it so they come up from its top
+    flame = vanilla("particle/soul_fire_flame.png")
+    sprite = blank(SIZE, SIZE)
+    for x, y, k in FLAMES:
+        blit(sprite, scale(flame, k), x, y)
+    layer(canvas, sprite)
+
+    # the head where its owner fell
     skin = vanilla("entity/player/wide/steve.png")
-    canvas = blank(8, 8)
-    blit(canvas, skin, 0, 0, sx=8, sy=8, w=8, h=8)     # face
-    blit(canvas, skin, 0, 0, sx=40, sy=8, w=8, h=8)    # hat layer over it
-    return scale(canvas, 16)
+    sprite = blank(SIZE, SIZE)
+    head(sprite, skin, HEAD_AT[0], HEAD_AT[1], HEAD_SCALE, HEAD_DEPTH)
+    outline(canvas, sprite, (20, 16, 20, 255))
+    layer(canvas, sprite)
+
+    # the XP orbs vanilla still drops
+    orbs = vanilla("entity/experience/experience_orb.png")
+    sprite = blank(SIZE, SIZE)
+    for cell, x, y in ORBS:
+        u, v = (cell % 4) * 16, (cell // 4) * 16
+        blit(sprite, [[tint(p, ORB_TINT) for p in row[u:u + 16]]
+                      for row in orbs[v:v + 16]], x, y)
+    outline(canvas, sprite, (20, 30, 10, 255))
+    layer(canvas, sprite)
+
+    # the death compass, in hand, needle on the head
+    compass = vanilla("item/compass_%02d.png" % COMPASS_FRAME)
+    sprite = blank(SIZE, SIZE)
+    blit(sprite, scale(compass, COMPASS_SCALE), COMPASS_AT[0], COMPASS_AT[1])
+    layer(canvas, sprite)
+    return canvas
 
 
 if __name__ == "__main__":
     icon = build_icon()
-    assert len(icon) == 128 and len(icon[0]) == 128, "mod menu icons are 128x128"
+    assert len(icon) == SIZE and len(icon[0]) == SIZE, "mod menu icons are 128x128"
     write_png(OUT, icon)
