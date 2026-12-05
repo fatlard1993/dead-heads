@@ -6,6 +6,7 @@ For what the mod is and how it plays, see [README.md](README.md).
 
 | File | What is in it |
 |---|---|
+| `Main.java` | Entrypoint: config, game rule, commands, events and integrations wired up |
 | `DeadHeadManager.java` | Every tracked head: placing, opening, breaking, decay, persistence |
 | `DeathCompass.java` | Making a compass, giving it, and taking it back when it is spent |
 | `Kept.java` | One item and the slot it came out of |
@@ -14,10 +15,13 @@ For what the mod is and how it plays, see [README.md](README.md).
 | `Footing.java` | Where each player last stood, what counts as ground, and a floor over the void |
 | `ReckoningLoot.java` | The potion in structure chests |
 | `DeadHeadCommands.java` | `/deadheads tp` and `where`, for ops |
+| `DeadHeadsGameRules.java` | The `dead-heads:mob_heads` game rule |
 | `DeadHeadsConfig.java` | The properties file, and its page in Pandorical's mod menu |
 | `ExtraSlots.java` | Emptying and refilling the slots other mods add |
 | `MobHeads.java` | Which head a mob gets, and what its loot fertilises |
 | `PackSorting.java` | The guard in front of the Chest Utils sort |
+| `api/DeadHeadsApi.java` | `forgetWithin` and `forgetIn`: a mod that flattens ground (PvP Dimensions' arenas) drops the heads recorded on it, so the save does not grow with heads nobody can reach |
+| `integration/BlastGuard.java` | Sparing locked heads through Pandorical's blast hook, where Pandorical is 15.37.0 or newer |
 | `integration/CompassSlot.java` | Map++'s compass slot |
 | `integration/ChestUtilsSort.java` | Chest Utils' sort |
 | `integration/HeadInteraction.java` | Telling a Pandorical client the right-click is ours |
@@ -26,8 +30,10 @@ For what the mod is and how it plays, see [README.md](README.md).
 | `mixin/DrinkMixin.java` | The last swallow of a potion |
 | `mixin/LivingEntityDeathLootMixin.java` | The window around a mob's death loot |
 | `mixin/EntityDropCaptureMixin.java` | Swallowing drops inside that window |
-| `mixin/ExplosionProtectionMixin.java` | Taking locked heads out of a blast's list |
+| `mixin/ExplosionProtectionMixin.java` | Taking locked heads out of a blast's list, when `BlastGuard` could not register |
 | `mixin/HeadKeepsFluidOutMixin.java` | Water and lava flowing around a player's head |
+
+`resources/pvp-dimensions/demo.json` is the demo arena PvP Dimensions offers for this mod: a kit with TNT to die by, and the compass back to the head.
 
 ## Installation
 
