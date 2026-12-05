@@ -3,7 +3,7 @@
   "id": "dead-heads",
   "version": "${version}",
   "name": "Dead Heads",
-  "description": "Places a player head containing death drops where players die",
+  "description": "Dying leaves your things in a head where you fell, and a compass that points back to it",
   "authors": [
     "justfatlard"
   ],
