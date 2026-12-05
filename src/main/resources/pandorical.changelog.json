@@ -3,6 +3,11 @@
     "Dying leaves a head where you fell, holding everything you had, and a compass that knows the way back. Nothing scatters, nothing despawns, and for the first few minutes nobody but you can empty it."
   ],
   "versions": {
+    "1.2.9": [
+      "Where a player last stood, the heads their potion has taken them to, and a compass held for their respawn are forgotten when the server stops, so the next world opened in the same game does not inherit them.",
+      "A mod menu icon: a player head sitting on the stone where its owner fell, soul flames rising off its top, xp orbs beside it, and the death compass in the foreground pointing at it.",
+      "Describes itself in one short line of what it adds."
+    ],
     "1.2.8": [
       "Falling out of the world leaves the head where you last stood, and the trip back to a head never stands you over the void."
     ],
