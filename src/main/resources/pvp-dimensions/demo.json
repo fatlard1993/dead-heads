@@ -1,5 +1,6 @@
 {
   "demo": {
+    "guide": { "name": "Gravedigger", "disguise": "minecraft:zombie" },
     "name": "Dead Heads",
     "icon": "minecraft:player_head",
     "about": [
