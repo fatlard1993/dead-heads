@@ -13,6 +13,7 @@ import net.minecraft.server.level.ServerPlayer;
 import java.util.List;
 import java.util.Optional;
 
+import net.minecraft.commands.CommandPermissionLevels;
 /**
  * The op's way back to a death, for when the compass and the potion are not enough: a player
  * who cannot reach their head, or one who is stuck in a loop at the spot that killed them.
@@ -27,7 +28,7 @@ public final class DeadHeadCommands {
 
 	public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
 		dispatcher.register(Commands.literal("deadheads")
-			.requires(source -> Commands.LEVEL_GAMEMASTERS.check(source.permissions()))
+			.requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
 			.then(Commands.literal("tp")
 				.executes(context -> tp(context.getSource(), context.getSource().getPlayerOrException()))
 				.then(Commands.argument("player", EntityArgument.player())

@@ -5,7 +5,6 @@ import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityTypes;
@@ -115,7 +114,7 @@ public final class MobHeads {
 	public static int fertilityCharges(List<ItemStack> items) {
 		int count = 0;
 		for (ItemStack stack : items) count += stack.getCount();
-		return Mth.clamp(1 + count / ITEMS_PER_EXTRA_CHARGE, 1, MAX_CHARGES);
+		return Math.clamp(1 + count / ITEMS_PER_EXTRA_CHARGE, 1, MAX_CHARGES);
 	}
 
 	public static void fertilize(ServerLevel level, BlockPos pos, int charges) {

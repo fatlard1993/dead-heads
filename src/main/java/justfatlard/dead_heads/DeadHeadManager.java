@@ -789,7 +789,7 @@ public class DeadHeadManager {
 		int maxY = level.getMaxY();
 
 		int x = deathPos.getX();
-		int y = Mth.clamp(deathPos.getY(), minY + 1, maxY - 1);
+		int y = Math.clamp(deathPos.getY(), minY + 1, maxY - 1);
 		int z = deathPos.getZ();
 
 		if (!requireFree) {

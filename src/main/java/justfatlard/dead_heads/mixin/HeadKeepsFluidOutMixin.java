@@ -7,12 +7,12 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.SkullBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FlowingFluid;
-import net.minecraft.world.level.material.Fluid;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
+import net.minecraft.world.level.material.FluidState;
 /**
  * Water and lava flow around a player's head instead of into it.
  *
@@ -24,7 +24,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class HeadKeepsFluidOutMixin {
 
 	@Inject(method = "canHoldSpecificFluid", at = @At("HEAD"), cancellable = true)
-	private static void deadHeads$keepFluidOut(BlockGetter level, BlockPos pos, BlockState state, Fluid fluid,
+	private static void deadHeads$keepFluidOut(BlockGetter level, BlockPos pos, BlockState state, FluidState fluid,
 			CallbackInfoReturnable<Boolean> cir) {
 		if (state.getBlock() instanceof SkullBlock && level instanceof Level world
 				&& DeadHeadManager.keepsFluidOut(world, pos)) {

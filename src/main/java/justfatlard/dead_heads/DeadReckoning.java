@@ -21,7 +21,6 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.FluidTags;
-import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.item.ItemStack;
@@ -128,7 +127,7 @@ public final class DeadReckoning {
 			return;
 		}
 
-		BlockPos target = head.pos().atY(Mth.clamp(head.pos().getY(), to.getMinY() + 1, to.getMaxY() - 1));
+		BlockPos target = head.pos().atY(Math.clamp(head.pos().getY(), to.getMinY() + 1, to.getMaxY() - 1));
 		Footing.floorUnder(to, target);
 		BlockPos feet = standingSpot(to, target);
 
