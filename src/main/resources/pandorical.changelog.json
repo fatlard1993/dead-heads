@@ -3,6 +3,9 @@
     "Dying leaves a head where you fell, holding everything you had, and a compass that knows the way back. Nothing scatters, nothing despawns, and for the first few minutes nobody but you can empty it."
   ],
   "versions": {
+    "1.2.12": [
+      "Runs on Minecraft 26.4, and builds against Fabric API 0.169.2 and Loader 0.20.1, the suite's pin."
+    ],
     "1.2.11": [
       "The demo's guide is Gravedigger as a zombie, where npcd is installed."
     ],
