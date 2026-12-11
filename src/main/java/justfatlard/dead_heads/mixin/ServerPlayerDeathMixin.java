@@ -25,8 +25,11 @@ public abstract class ServerPlayerDeathMixin {
 	private void captureDeathItems(DamageSource source, CallbackInfo ci) {
 		ServerPlayer player = (ServerPlayer)(Object) this;
 
+		// On loan too: what they carry is the lender's to deal with, and a head would keep it past
+		// the loan for them to take home. See Lent.
 		if (player.isCreative() || player.isSpectator()
-				|| player.level().getGameRules().get(GameRules.KEEP_INVENTORY)) {
+				|| player.level().getGameRules().get(GameRules.KEEP_INVENTORY)
+				|| justfatlard.dead_heads.Lent.why(player) != null) {
 			DeadHeadManager.deathWithoutHead(player);
 			return;
 		}

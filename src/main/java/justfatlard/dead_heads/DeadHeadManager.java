@@ -115,8 +115,8 @@ public class DeadHeadManager {
 	}
 
 	/**
-	 * A death this mod is staying out of: creative, spectator, or the game rule keeping
-	 * everything. Nothing is placed, but the death still happened, so the potion's tour starts
+	 * A death this mod is staying out of: creative, spectator, the game rule keeping everything,
+	 * or a pack on loan (see {@link Lent}). Nothing is placed, but the death still happened, so the potion's tour starts
 	 * over and a promise to unlock the head there was never going to be is dropped rather than
 	 * kept for whichever head comes next.
 	 */
@@ -464,6 +464,14 @@ public class DeadHeadManager {
 		}
 
 		ServerPlayer serverPlayer = (ServerPlayer) player;
+
+		// Not into a pack on loan, where it would be lost when the loan ends: see Lent.
+		Component lent = Lent.why(serverPlayer);
+		if (lent != null) {
+			player.sendSystemMessage(Component.empty().append("You can't take a head's things while ").append(lent)
+				.append(": they would be lost with what you are carrying when you hand it back"));
+			return InteractionResult.FAIL;
+		}
 
 		if (isOwner) {
 			restore(serverPlayer, entry.items);
