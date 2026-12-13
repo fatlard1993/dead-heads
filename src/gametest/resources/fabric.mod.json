@@ -3,14 +3,15 @@
 	"id": "dead-heads-gametest",
 	"version": "1.0.0",
 	"name": "Dead Heads gametests",
-	"description": "Loads the mod and joins a world; a death below the world and the trip back to a head over the void.",
+	"description": "Loads the mod and joins a world; a death below the world and the trip back to a head over the void; a dragon passing over a head.",
 	"license": "MIT",
 	"environment": "*",
 	"entrypoints": {
 		"fabric-client-gametest": [
 			"justfatlard.dead_heads.gametest.SmokeTest",
 			"justfatlard.dead_heads.VoidDeaths",
-			"justfatlard.dead_heads.OnLoanHeads"
+			"justfatlard.dead_heads.OnLoanHeads",
+			"justfatlard.dead_heads.DragonDeaths"
 		]
 	},
 	"depends": {

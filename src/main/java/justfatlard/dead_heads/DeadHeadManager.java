@@ -175,6 +175,17 @@ public class DeadHeadManager {
 	}
 
 	/**
+	 * Whether a player's head stands here, locked or not: what water and the dragon pass around
+	 * (HeadKeepsFluidOutMixin, DragonSparesHeadsMixin). Either would take it within a second of
+	 * the death that placed it, spilling what it holds - into the void, where the dragon is. Not a
+	 * mob head, which at a farm would dam the stream that carries the drops.
+	 */
+	public static boolean isPlayerHead(Level world, BlockPos pos) {
+		DeadHeadEntry entry = entries.get(keyFor(world, pos));
+		return entry != null && !entry.mobHead;
+	}
+
+	/**
 	 * Whether the head here is one nothing is allowed to break yet.
 	 *
 	 * <p>A locked head is the owner's alone for the lock's duration, and that promise is worth
@@ -186,16 +197,6 @@ public class DeadHeadManager {
 	 *
 	 * <p>Mob heads are not covered: they have no owner, no lock, and rot by design.
 	 */
-	/**
-	 * Whether fluid is kept out of this block (HeadKeepsFluidOutMixin): a player's head, which
-	 * water would otherwise wash away within a second or two, spilling what it holds. Not a mob
-	 * head, which at a farm would dam the stream that carries the drops.
-	 */
-	public static boolean keepsFluidOut(Level world, BlockPos pos) {
-		DeadHeadEntry entry = entries.get(keyFor(world, pos));
-		return entry != null && !entry.mobHead;
-	}
-
 	public static boolean isProtected(Level world, BlockPos pos) {
 		DeadHeadEntry entry = entries.get(keyFor(world, pos));
 		return entry != null && !entry.mobHead && !entry.unlocked;

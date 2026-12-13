@@ -27,7 +27,7 @@ public abstract class HeadKeepsFluidOutMixin {
 	private static void deadHeads$keepFluidOut(BlockGetter level, BlockPos pos, BlockState state, FluidState fluid,
 			CallbackInfoReturnable<Boolean> cir) {
 		if (state.getBlock() instanceof SkullBlock && level instanceof Level world
-				&& DeadHeadManager.keepsFluidOut(world, pos)) {
+				&& DeadHeadManager.isPlayerHead(world, pos)) {
 			cir.setReturnValue(false);
 		}
 	}
