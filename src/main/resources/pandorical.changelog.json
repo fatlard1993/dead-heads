@@ -3,6 +3,9 @@
     "Dying leaves a head where you fell, holding everything you had, and a compass that knows the way back. Nothing scatters, nothing despawns, and for the first few minutes nobody but you can empty it."
   ],
   "versions": {
+    "1.2.14": [
+      "The ender dragon flies through a player's head instead of erasing it, so dying to it on the island no longer scatters your things into the void."
+    ],
     "1.2.13": [
       "Dying with gear that isn't yours, like an arena loadout or a lesson's props, leaves no head, and no head opens while you carry such gear."
     ],
