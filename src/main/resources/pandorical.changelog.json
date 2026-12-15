@@ -11,18 +11,14 @@
       "Dying with gear that isn't yours, like an arena loadout or a lesson's props, leaves no head, and no head opens while you carry such gear."
     ],
     "1.2.12": [
-      "Runs on Minecraft 26.4, and builds against Fabric API 0.169.2 and Loader 0.20.1, the suite's pin."
+      "Runs on Minecraft 26.4."
     ],
     "1.2.11": [
       "The demo's guide is Gravedigger as a zombie, where npcd is installed."
     ],
-    "1.2.10": [
-      "Builds against Fabric API 0.168.0 and Loader 0.20.1, the suite's pin."
-    ],
     "1.2.9": [
       "Where a player last stood, the heads their potion has taken them to, and a compass held for their respawn are forgotten when the server stops, so the next world opened in the same game does not inherit them.",
-      "A mod menu icon: a player head sitting on the stone where its owner fell, soul flames rising off its top, xp orbs beside it, and the death compass in the foreground pointing at it.",
-      "Describes itself in one short line of what it adds."
+      "A mod menu icon: a player head sitting on the stone where its owner fell, soul flames rising off its top, xp orbs beside it, and the death compass in the foreground pointing at it."
     ],
     "1.2.8": [
       "Falling out of the world leaves the head where you last stood, and the trip back to a head never stands you over the void."
@@ -35,9 +31,6 @@
     ],
     "1.2.5": [
       "A crash while saving can no longer lose the record of where heads are."
-    ],
-    "1.2.4": [
-      "Drop changelog notes for changes nothing in the game shows."
     ],
     "1.2.1": [
       "A world with hundreds of deaths in it starts again.",
