@@ -1,12 +1,12 @@
 # Dead Heads
 
-A Minecraft Fabric mod. Dying leaves a head where you fell, holding everything you had, and a compass that knows the way back.
+Dying leaves a head where you fell, holding everything you had, and a compass that knows the way back.
 
 ## What This Mod Does
 
 Vanilla scatters your inventory across the ground and starts a five-minute timer on it. Everything about that is hostile: the pile drifts, half of it is in lava, and the clock runs whether or not you know where you are.
 
-Here your things go **into your head** — a real player head, wearing your face, placed at the spot. Nothing despawns. Nothing scatters. The head sits there until somebody empties it, and for the first few minutes that somebody can only be you.
+Here your things go **into your head**: a real player head, wearing your face, placed at the spot. Nothing despawns. Nothing scatters. The head sits there until somebody empties it, and for the first few minutes that somebody can only be you.
 
 You also respawn holding a compass pointed at it, because knowing your things are safe is not the same as knowing where they are.
 
@@ -16,11 +16,11 @@ Optionally, mobs do the same: one killed by a player leaves its drops in a head 
 
 Right-click the head. It empties and disappears.
 
-**Back where they were**, not into the first free square. The helmet goes on your head, the shield to your offhand, the pickaxe under the key it was under. Handed back as a heap — everything present, none of it anywhere — recovery would start with two minutes of putting your own kit on again.
+**Back where they were**, not into the first free square. The helmet goes on your head, the shield to your offhand, the pickaxe under the key it was under. Handed back as a heap (everything present, none of it anywhere), recovery would start with two minutes of putting your own kit on again.
 
 Only ever into a slot that is **empty**. If you died naked, ran back in borrowed armour and picked up your head, the borrowed set is not swapped out from under you; anything whose place is taken goes into the pack instead, the way it always did.
 
-Where [Chest Utils](https://github.com/fatlard1993/chest-utils) is installed, your pack is sorted afterwards — with your hotbar lock honoured, because that mod holds your answer to what tidy means. Only when you collect **your own** head. Looting a stranger's skull does not rummage through your pack.
+Where [Chest Utils](https://github.com/fatlard1993/chest-utils) is installed, your pack is sorted afterwards, with your hotbar lock honoured, because that mod holds your answer to what tidy means. Only when you collect **your own** head. Looting a stranger's skull does not rummage through your pack.
 
 ## The Death Compass
 
@@ -28,9 +28,9 @@ You respawn with a compass aimed at your head. It is an ordinary compass carryin
 
 **It is pinned to one head, not to your last death.** Vanilla's recovery compass forgets the body you were walking to the moment you die again on the way. This one does not: a second death hands you a second compass and the first still points where it pointed.
 
-**It is spent when its head is gone** — harvested by you, looted by somebody else, broken, blown up, or rotted where it stood. That is the moment it stops pointing at anything worth walking to, and it is the same moment for everyone carrying one. You are told when it happens.
+**It is spent when its head is gone**: harvested by you, looted by somebody else, broken, blown up, or rotted where it stood. That is the moment it stops pointing at anything worth walking to, and it is the same moment for everyone carrying one. You are told when it happens.
 
-Walking to the place is not enough. Arriving and *not* picking the head up is a thing people do — hands full, wrong tools, coming back with a shulker — and the compass that got you there should still be there for the second trip.
+Walking to the place is not enough. Arriving and *not* picking the head up is a thing people do (hands full, wrong tools, coming back with a shulker), and the compass that got you there should still be there for the second trip.
 
 The one exception is a death that left no head at all: you died with nothing on you, or somewhere there was no room for one. That compass points at bare ground nothing will ever harvest, so arriving is the only end it can have.
 
@@ -76,32 +76,19 @@ Your own death starts the tour over from the newest head, which is the one that 
 
 You land on the nearest place with room to stand and ground underfoot, found by walking out through open space from the head, so it is in the head's own cave rather than a nearer one on the far side of a wall. On top of the head wins a tie, while something holds the head up: emptying it takes the block from under your feet. Never in lava or fire. A head with nothing under it down to the void gets a block of obsidian beneath it first, and a fall you were in the middle of when you drank does not come with you. A head sealed in rock gets the nearest such spot through the rock instead. Landing under water gives you 45 seconds of water breathing, enough to empty the head and swim up.
 
-It is brewed by an ordinary datapack recipe into an ordinary potion carrying a colour, an effect, a name and a mark, rather than a new entry in the potion registry. To a player the two are the same bottle; the difference is that a registry entry would have to be on every client, and this mod's promise is that a vanilla client needs nothing.
-
 Brewing one takes a chorus fruit, which takes the End, which is a long way from the first death that needs one. So the chests of the places people die in carry a bottle now and then: dungeons, mineshafts, strongholds, temples, igloos, outposts, woodland mansions, shipwrecks, buried treasure, ruined portals, fortresses, bastions, end cities, ancient cities and trial chambers, one chest in five, one bottle. A find, not a supply.
-
-## Commands
-
-For ops, when the compass and the potion are not enough.
-
-| Command | |
-|---|---|
-| `/deadheads tp [player]` | Sends the player (yourself if none is named) back to where they last died |
-| `/deadheads where [player]` | Says where that is |
-
-"Where they last died" is the game's own record of the last death, which is written whether or not a head was left; where a head of theirs stands in that column, it is the head. The newest head stands in when there is no record, and for a death below the world, whose head is where they last stood rather than in that column. The landing is the potion's: the nearest place to stand, with water breathing under water.
 
 ## Mob Heads
 
-Off by default. `/gamerule dead-heads:mob_heads true` per world, or `mob_heads_default` in the config for new ones.
+Off unless the server turns it on.
 
 - **Player kills only.** A mob that drowns, burns, falls, or is killed by another mob behaves exactly as vanilla, which is how vanilla already gates most loot.
-- **The head matches the mob** where vanilla has one — zombie, creeper, piglin, skeleton, wither skeleton — and everything else gets a plain skeleton skull. No custom skins, so nothing is needed client-side.
+- **The head matches the mob** where vanilla has one (zombie, creeper, piglin, skeleton, wither skeleton), and everything else gets a plain skeleton skull. No custom skins, so nothing is needed client-side.
 - **No owner and no lock**, exactly like the item entities they replace.
 - **Nothing dropped means no head.**
 - **Bosses are excluded.** A unique drop on a decay timer is a bad trade.
 - **Experience is untouched.** XP orbs drop and behave normally.
-- **They rot.** An unclaimed mob head disappears after a while and its contents are consumed rather than dropped — the ground around it gets a bonemeal growth instead, scaled to how much was inside. Take the kill before it turns, or feed the garden.
+- **They rot.** An unclaimed mob head disappears after a while and its contents are consumed rather than dropped: the ground around it gets a bonemeal growth instead, scaled to how much was inside. Take the kill before it turns, or feed the garden.
 
 Player death heads never rot, and none of this touches them.
 
@@ -113,11 +100,24 @@ Player death heads never rot, and none of this touches them.
 - **Falling out of the world leaves the head where you last stood** on solid ground, not floating over the void at the bottom of the world, where emptying it would drop you straight back in. Should there be nowhere on record, the head gets a block of obsidian under it. A mob that falls out of the world leaves no head; its drops fall into the void as in vanilla.
 - **Two deaths cannot share a spot.** A tracked head is never a candidate position for the next one, which is rare for players and routine at a mob grinder.
 - **Extra inventory slots come too.** Slots other mods add to the inventory screen are emptied into the head with everything else, and put back on recovery. Left alone they would be neither dropped nor kept: the store behind them is not carried across a respawn, and an equipped map would simply stop existing.
-- **Heads in unloaded chunks are still heads.** The record, not the world, is what a compass asks — so a compass does not expire because its owner walked away.
+- **Heads in unloaded chunks are still heads.** The record, not the world, is what a compass asks, so a compass does not expire because its owner walked away.
 - **It survives restarts.** Head data is saved periodically and on shutdown, and reloaded on start.
 - **Older heads still open.** Ones written before this mod recorded slots hand their contents back the way they always did, in the first free square.
 
-## Configuration
+## For server owners
+
+### Commands
+
+For ops, when the compass and the potion are not enough.
+
+| Command | |
+|---|---|
+| `/deadheads tp [player]` | Sends the player (yourself if none is named) back to where they last died |
+| `/deadheads where [player]` | Says where that is |
+
+"Where they last died" is the game's own record of the last death, which is written whether or not a head was left; where a head of theirs stands in that column, it is the head. The newest head stands in when there is no record, and for a death below the world, whose head is where they last stood rather than in that column. The landing is the potion's: the nearest place to stand, with water breathing under water.
+
+### Configuration
 
 With Pandorical installed, all three are on the Dead Heads page of the mod menu, for ops. The file is where they are kept, `config/dead-heads.properties`:
 
@@ -129,20 +129,24 @@ With Pandorical installed, all three are on the Dead Heads page of the mod menu,
 
 The decay timer is wall-clock, so mob heads age while the server is offline.
 
-## Pandorical
+Mob heads are turned on with `/gamerule dead-heads:mob_heads true` per world, or `mob_heads_default` in the config for new ones.
+
+### Pandorical
 
 Dead Heads runs server-side and works on a vanilla client. [Pandorical](https://github.com/fatlard1993/pandorical) is optional, and used for two things: the settings page above, and telling the client that a right-click on a player head is the server's to answer. Without that the client predicts a block placement, the server opens the head instead, and the skull flickers in and out with the stack count briefly wrong. The extra inventory slots other mods add are Pandorical's too, so without it there are none to empty.
 
-Map++ and Chest Utils integrations are likewise optional and guarded — absent, their features simply are not there.
+Dead Reckoning is brewed by an ordinary datapack recipe into an ordinary potion carrying a colour, an effect, a name and a mark, rather than a new entry in the potion registry. To a player the two are the same bottle; the difference is that a registry entry would have to be on every client, and this mod's promise is that a vanilla client needs nothing.
 
-## Works with other mods
+Map++ and Chest Utils integrations are likewise optional and guarded: absent, their features simply are not there.
+
+### Works with other mods
 
 Universal Graves keeps a death's drops too, so with it installed a death could leave both a grave and a head; its manifest lists it as a conflict, so the loader says so at startup.
 
-## Development
+### Development
 
 Installing and the map of the source are in [DEVELOPMENT.md](DEVELOPMENT.md).
 
-## License
+### License
 
 MIT, see [LICENSE](LICENSE).

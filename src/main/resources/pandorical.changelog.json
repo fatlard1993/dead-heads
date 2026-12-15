@@ -2,6 +2,7 @@
   "overview": [
     "Dying leaves a head where you fell, holding everything you had, and a compass that knows the way back. Nothing scatters, nothing despawns, and for the first few minutes nobody but you can empty it."
   ],
+  "group": "Storage and crafting",
   "versions": {
     "1.2.14": [
       "The ender dragon flies through a player's head instead of erasing it, so dying to it on the island no longer scatters your things into the void."
@@ -27,15 +28,13 @@
       "Falling out of the world leaves the head where you last stood, and the trip back to a head never stands you over the void."
     ],
     "1.2.7": [
-      "The mods that do the same job are listed as conflicts, so the loader says so at startup, and the readme says why.",
-      "Locked heads are spared from explosions through Pandorical's one blast hook where it is installed, the patch of its own kept for a server without it.",
-      "An older Pandorical no longer stops the server, and the patch of its own spares locked heads until Pandorical's blast hook has taken them on."
+      "The mods that do the same job are listed as conflicts, so the loader says so at startup, and the readme says why."
     ],
     "1.2.6": [
       "Soulbound comes from the enchanting table's top row too."
     ],
     "1.2.5": [
-      "Death heads save off the server thread, and through a temporary file so a crash mid-save can't corrupt them."
+      "A crash while saving can no longer lose the record of where heads are."
     ],
     "1.2.4": [
       "Drop changelog notes for changes nothing in the game shows."
@@ -43,8 +42,7 @@
     "1.2.1": [
       "A world with hundreds of deaths in it starts again.",
       "The record had grown past what the game would read back, so a server with it stopped on the way up.",
-      "Ground that is flattened and built over, an arena plot between rounds, can forget its heads.",
-      "So the record stops growing forever."
+      "Ground that is flattened and built over, an arena plot between rounds, can forget its heads, so the record stops growing forever."
     ],
     "1.2.0": [
       "Water and lava flow around a head instead of washing it away.",
