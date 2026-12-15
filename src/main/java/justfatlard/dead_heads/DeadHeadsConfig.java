@@ -147,6 +147,7 @@ public class DeadHeadsConfig {
 			.backedBy(player -> mobHeadsDefault(), (player, v) -> setMobHeadsDefault(v));
 		justfatlard.pandorical.api.PandoricalApi.settings().serverGroup(Main.MOD_ID, "Dead Heads")
 			.number("mobHeadDecay", "Mob head decay, seconds", 0, 3600, 60, 600)
+			.describe("How long an unclaimed mob head lasts before it rots into the ground around it; 0 keeps it")
 			.backedBy(player -> mobHeadDecaySeconds(), (player, v) -> setMobHeadDecaySeconds(v));
 	}
 
