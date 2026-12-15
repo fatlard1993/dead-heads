@@ -54,9 +54,9 @@ Breaking a locked head is refused, and an explosion leaves it standing. Breaking
 
 ## Soulbound
 
-One enchantment, one level, on anything that takes an enchantment: what carries it does not go in the head. It is still in your hands when you stand back up, in the slot it was in - or in the pack, for something out of a slot another mod added, since that slot does not outlive the respawn.
+One enchantment, one level, on anything that takes an enchantment: what carries it does not go in the head. It is still in your hands when you stand back up, in the slot it was in, or in the pack, for something out of a slot another mod added, since that slot does not outlive the respawn.
 
-Curse of Vanishing outranks it. A cursed item is gone at death, as vanilla has it, rather than kept safe in the head or carried across - soulbound or not.
+Curse of Vanishing outranks it. A cursed item is gone at death, as vanilla has it, rather than kept safe in the head or carried across, soulbound or not.
 
 Offered by the enchanting table from its top row, on anything that takes an enchantment, and found in chests and bought from librarians too. The head-and-compass deal is the right one for nearly everything you own; this is for the few things you would rather not have to walk back for.
 
@@ -64,7 +64,7 @@ It is kept through the body rather than through this mod's own files. A dead pla
 
 ## Dead Reckoning
 
-A potion that takes you back to where you died. Brew a chorus fruit onto a potion of healing - plain or strong - and that is what comes out, with the healing landing as you do. The compass tells you the way; this is for when the way is the problem.
+A potion that takes you back to where you died. Brew a chorus fruit onto a potion of healing (plain or strong), and that is what comes out, with the healing landing as you do. The compass tells you the way; this is for when the way is the problem.
 
 Each bottle is one jump, and the jumps run in the order you would want them:
 
