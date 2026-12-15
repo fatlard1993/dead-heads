@@ -37,7 +37,10 @@
     "pandorical": "*"
   },
   "conflicts": {
-    "universal-graves": "*"
+    "universal-graves": "*",
+    "yigd": "*",
+    "forgottengraves": "*",
+    "gravestones": "*"
   },
   "custom": {
     "modmenu": {

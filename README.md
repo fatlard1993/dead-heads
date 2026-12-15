@@ -143,6 +143,8 @@ Map++ and Chest Utils integrations are likewise optional and guarded: absent, th
 
 Universal Graves keeps a death's drops too, so with it installed a death could leave both a grave and a head; its manifest lists it as a conflict, so the loader says so at startup.
 
+You're in Grave Danger, Forgotten Graves and Gravestones keep a death's drops too, so a death could leave both a grave and a head. Each is listed as a conflict in this mod's manifest, so the loader says so at startup.
+
 ### Development
 
 Installing and the map of the source are in [DEVELOPMENT.md](DEVELOPMENT.md).
