@@ -4,6 +4,9 @@
   ],
   "group": "Storage and crafting",
   "versions": {
+    "1.2.15": [
+      "Names the mods that do the same job as conflicts, so the loader says so at startup, and the readme says why."
+    ],
     "1.2.14": [
       "The ender dragon flies through a player's head instead of erasing it, so dying to it on the island no longer scatters your things into the void."
     ],
