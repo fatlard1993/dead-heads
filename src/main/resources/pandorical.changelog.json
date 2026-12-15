@@ -17,8 +17,7 @@
       "The demo's guide is Gravedigger as a zombie, where npcd is installed."
     ],
     "1.2.9": [
-      "Where a player last stood, the heads their potion has taken them to, and a compass held for their respawn are forgotten when the server stops, so the next world opened in the same game does not inherit them.",
-      "A mod menu icon: a player head sitting on the stone where its owner fell, soul flames rising off its top, xp orbs beside it, and the death compass in the foreground pointing at it."
+      "Where a player last stood, the heads their potion has taken them to, and a compass held for their respawn are forgotten when the server stops, so the next world opened in the same game does not inherit them."
     ],
     "1.2.8": [
       "Falling out of the world leaves the head where you last stood, and the trip back to a head never stands you over the void."
