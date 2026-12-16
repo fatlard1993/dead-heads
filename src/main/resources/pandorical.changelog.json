@@ -4,6 +4,9 @@
   ],
   "group": "Storage and crafting",
   "versions": {
+    "1.2.16": [
+      "Where your head waits names its world, as in the Nether, where it said in the the_nether."
+    ],
     "1.2.15": [
       "Names the mods that do the same job as conflicts, so the loader says so at startup, and the readme says why."
     ],
