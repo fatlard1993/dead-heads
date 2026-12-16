@@ -22,6 +22,8 @@ dependencies {
 	minecraft "com.mojang:minecraft:${project.minecraft_version}"
 	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
 	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+	testImplementation "org.junit.jupiter:junit-jupiter:5.12.2"
+	testRuntimeOnly "org.junit.platform:junit-platform-launcher"
 
 	// Optional: the death compass goes in Map Plus Plus's compass slot when that mod is present.
 	// Compile-only and never bundled, and guarded at runtime, so this mod keeps working for a
@@ -102,4 +104,8 @@ jar {
 	from("README.md") {
 		rename { "README_${project.base.archivesName.get()}.md" }
 	}
+}
+
+test {
+	useJUnitPlatform()
 }

@@ -106,7 +106,6 @@ public final class DeadHeadCommands {
 
 	private static String describe(GlobalPos where) {
 		BlockPos pos = where.pos();
-		String dimension = where.dimension().identifier().getPath();
-		return pos.getX() + ", " + pos.getY() + ", " + pos.getZ() + " in the " + dimension;
+		return pos.getX() + ", " + pos.getY() + ", " + pos.getZ() + " in " + DeadHeadManager.worldName(where.dimension());
 	}
 }

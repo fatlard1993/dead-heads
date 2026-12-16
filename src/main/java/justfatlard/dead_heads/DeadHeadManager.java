@@ -310,7 +310,7 @@ public class DeadHeadManager {
 		dirty = true;
 
 		String at = headPos.getX() + ", " + headPos.getY() + ", " + headPos.getZ();
-		if (fellFrom != null && fellFrom != player.level()) at += " in the " + fellFrom.dimension().identifier().getPath();
+		if (fellFrom != null && fellFrom != player.level()) at += " in " + worldName(fellFrom.dimension());
 		player.sendSystemMessage(Component.literal(
 			(fellFrom != null ? "You fell out of the world. Your items are stored in your head where you last stood, at "
 				: "Your items are stored in your head at ") + at
@@ -835,5 +835,25 @@ public class DeadHeadManager {
 	private static boolean openWater(ServerLevel level, BlockPos pos) {
 		BlockState state = level.getBlockState(pos);
 		return state.getFluidState().is(FluidTags.WATER) && state.canBeReplaced();
+	}
+
+	/** As Pandorical's WorldNames reads it, which this mod cannot lean on: Pandorical is only suggested. */
+	static String worldName(net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> dimension) {
+		var id = dimension.identifier();
+		return net.minecraft.locale.Language.getInstance()
+			.getOrDefault("dimension." + id.getNamespace() + "." + id.getPath(), unnamedWorld(id));
+	}
+
+	static String unnamedWorld(net.minecraft.resources.Identifier world) {
+		if (world.getNamespace().equals("minecraft")) {
+			switch (world.getPath()) {
+				case "overworld": return "the Overworld";
+				case "the_nether": return "the Nether";
+				case "the_end": return "the End";
+				default: break;
+			}
+		}
+		String words = world.getPath().replace('_', ' ');
+		return words.startsWith("the ") ? words : "the " + words;
 	}
 }
