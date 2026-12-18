@@ -9,6 +9,7 @@
 	"entrypoints": {
 		"fabric-client-gametest": [
 			"justfatlard.dead_heads.gametest.SmokeTest",
+			"justfatlard.dead_heads.gametest.Showcase",
 			"justfatlard.dead_heads.VoidDeaths",
 			"justfatlard.dead_heads.OnLoanHeads",
 			"justfatlard.dead_heads.DragonDeaths"

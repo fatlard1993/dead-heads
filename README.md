@@ -4,6 +4,8 @@
 
 Dying leaves a head where you fell, holding everything you had, and a compass that knows the way back.
 
+![A player's head sitting on the grass at the edge of a lava pool, wearing that player's face, with everything they carried inside it and nothing in the lava](screenshots/dead-head.jpg)
+
 ## What this mod does
 
 Vanilla scatters your inventory across the ground and starts a five-minute timer on it. Everything about that is hostile: the pile drifts, half of it is in lava, and the clock runs whether or not you know where you are.
