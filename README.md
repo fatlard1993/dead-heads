@@ -1,5 +1,7 @@
 # Dead Heads
 
+<a href="https://fatlard1993.github.io/ender-index/mod/github/fatlard1993/dead-heads"><img src="https://fatlard1993.github.io/ender-index/badge.svg" alt="Listed on ender index" height="20"></a>
+
 Dying leaves a head where you fell, holding everything you had, and a compass that knows the way back.
 
 ## What This Mod Does
