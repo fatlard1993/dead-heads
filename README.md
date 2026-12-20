@@ -31,7 +31,7 @@ Optionally, mobs do the same: one killed by a player leaves its drops in a head 
 - [Dead Reckoning](docs/dead-reckoning.md): the potion, the order of its jumps, where it lands you, and the chests that carry a bottle.
 - [Mob heads](docs/mob-heads.md): heads for mobs a player kills, and how they rot.
 - [Details worth knowing](docs/details.md): water, lava, the void, extra slots, unloaded chunks and restarts.
-- [Commands](docs/commands.md): `/deadheads tp` and `/deadheads where`, for ops, and where they send a player.
+- [Commands](docs/commands.md): `/deadheads tp` and `/deadheads where`, for ops, where they send a player, and the same trip for every player from TP Me Plz's menu.
 
 ## For server owners
 
