@@ -34,7 +34,9 @@
   "suggests": {
     "map-plus-plus": "*",
     "chest-utils": "*",
-    "pandorical": "*"
+    "pandorical": "*",
+    "village-mail": "*",
+    "village-quests-justfatlard": "*"
   },
   "conflicts": {
     "universal-graves": "*",

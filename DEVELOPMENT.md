@@ -19,12 +19,18 @@ For what the mod is and how it plays, see [README.md](README.md).
 | `DeadHeadsConfig.java` | The properties file, and its page in Pandorical's mod menu |
 | `ExtraSlots.java` | Emptying and refilling the slots other mods add |
 | `MobHeads.java` | Which head a mob gets, and what its loot fertilises |
+| `LostHeads.java` | Who has been sent after whose head, and how it went; saved with the heads |
+| `LostHeadMap.java` | The map a villager draws, and the words for where a head is |
+| `SentHome.java` | Heads on their way to their owners: the item that claims one, and what it gives back |
 | `PackSorting.java` | The guard in front of the Chest Utils sort |
 | `api/DeadHeadsApi.java` | `forgetWithin` and `forgetIn`: a mod that flattens ground (PvP Dimensions' arenas) drops the heads recorded on it, so the save does not grow with heads nobody can reach |
 | `integration/BlastGuard.java` | Sparing locked heads through Pandorical's blast hook, where Pandorical is 15.37.0 or newer |
 | `integration/CompassSlot.java` | Map++'s compass slot |
 | `integration/ChestUtilsSort.java` | Chest Utils' sort |
 | `integration/HeadInteraction.java` | Telling a Pandorical client the right-click is ours |
+| `integration/LostHeadQuests.java` | The errand itself, on Village Quests |
+| `integration/HeadChoice.java` | Keep it or send it home, on Pandorical's dialog |
+| `integration/HeadPost.java` | The letter, through Village Mail |
 | `integration/PandoricalSlots.java` | The Pandorical half of `ExtraSlots` |
 | `mixin/ServerPlayerDeathMixin.java` | Taking the inventory, slot indices and all, before vanilla scatters it; putting the soulbound back after |
 | `mixin/DrinkMixin.java` | The last swallow of a potion |

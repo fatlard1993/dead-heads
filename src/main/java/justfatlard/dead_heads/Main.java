@@ -7,6 +7,7 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
+import net.fabricmc.fabric.api.event.player.UseItemCallback;
 import net.minecraft.resources.Identifier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -36,6 +37,10 @@ public class Main implements ModInitializer {
 			justfatlard.dead_heads.integration.BlastGuard.register();
 		}
 
+		if (net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("village-quests-justfatlard")) {
+			justfatlard.dead_heads.integration.LostHeadQuests.register();
+		}
+
 		net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback.EVENT.register(
 			(dispatcher, registry, environment) -> DeadHeadCommands.register(dispatcher));
 
@@ -49,6 +54,8 @@ public class Main implements ModInitializer {
 		ServerTickEvents.END_SERVER_TICK.register(DeadHeadManager::tick);
 		ServerTickEvents.END_SERVER_TICK.register(Footing::track);
 		UseBlockCallback.EVENT.register(DeadHeadManager::onUseBlock);
+		UseBlockCallback.EVENT.register(SentHome::onUseBlock);
+		UseItemCallback.EVENT.register(SentHome::onUseItem);
 		PlayerBlockBreakEvents.BEFORE.register(DeadHeadManager::onBlockBreakBefore);
 		PlayerBlockBreakEvents.AFTER.register(DeadHeadManager::onBlockBreakAfter);
 		ServerPlayerEvents.AFTER_RESPAWN.addPhaseOrdering(Event.DEFAULT_PHASE, RESPAWN_PHASE);

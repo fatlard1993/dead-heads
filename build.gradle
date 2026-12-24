@@ -49,13 +49,21 @@ dependencies {
 	def mapJar = optional(file("../map-plus-plus/gradle.properties"), "map-plus-plus")
 	def pandoricalJar = optional(file("../pandorical/gradle.properties"), "pandorical")
 	def chestUtilsJar = optional(file("../chest-utils/gradle.properties"), "chest-utils")
-	if (mapJar != null && pandoricalJar != null && chestUtilsJar != null) {
-		compileOnly files(mapJar, pandoricalJar, chestUtilsJar)
+	def questsJar = optional(file("../village-quests/gradle.properties"), "village-quests")
+	def mailJar = optional(file("../village-mail/gradle.properties"), "village-mail")
+	if (mapJar != null && pandoricalJar != null && chestUtilsJar != null && questsJar != null && mailJar != null) {
+		compileOnly files(mapJar, pandoricalJar, chestUtilsJar, questsJar, mailJar)
+		gametestCompileOnly files(pandoricalJar, questsJar, mailJar)
+		// The smoke level loads this mod alone, as it can ship. The full level and the pictures load
+		// the mods a villager's errand to a lost head runs through.
+		if (project.findProperty("test.level") == "full" || project.hasProperty("pictures")) {
+			gametestRuntimeOnly files(pandoricalJar, questsJar, mailJar)
+		}
 	} else {
 		// Said plainly: the integration below imports these outright, so a missing jar surfaces as
 		// "package justfatlard.map_plus_plus does not exist" rather than as anything useful.
-		throw new GradleException("dead-heads compiles against map-plus-plus, pandorical and" +
-			" chest-utils. Run `mc-build` for each of them first.")
+		throw new GradleException("dead-heads compiles against map-plus-plus, pandorical, chest-utils," +
+			" village-quests and village-mail. Run `mc-build` for each of them first.")
 	}
 }
 

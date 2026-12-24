@@ -3,7 +3,7 @@
 	"id": "dead-heads-gametest",
 	"version": "1.0.0",
 	"name": "Dead Heads gametests",
-	"description": "Loads the mod and joins a world; a death below the world and the trip back to a head over the void; a dragon passing over a head.",
+	"description": "Loads the mod and joins a world; a death below the world and the trip back to a head over the void; a dragon passing over a head; a villager's errand to a lost one, to both its endings.",
 	"license": "MIT",
 	"environment": "*",
 	"entrypoints": {
@@ -13,6 +13,8 @@
 			"justfatlard.dead_heads.VoidDeaths",
 			"justfatlard.dead_heads.SavesAgain",
 			"justfatlard.dead_heads.OnLoanHeads",
+			"justfatlard.dead_heads.LostHeadErrands",
+			"justfatlard.dead_heads.LostHeadPictures",
 			"justfatlard.dead_heads.DragonDeaths"
 		]
 	},

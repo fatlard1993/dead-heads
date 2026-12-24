@@ -4,21 +4,26 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.UUID;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerConnection;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.LevelResource;
 
 /**
  * A head made while the disk is full reaches the file once there is room, with no other head made
  * or opened to prompt it: the server that ran out of room forgot there was anything to save, and
- * would have lost it at the next restart.
+ * would have lost it at the next restart. So does what goes in the file beside the heads: a villager's
+ * errand, and what was sent home by mail.
  */
 public final class SavesAgain implements FabricClientGameTest {
 	/** Saves are at most every half minute, by the clock. */
@@ -40,11 +45,15 @@ public final class SavesAgain implements FabricClientGameTest {
 			} catch (IOException e) {
 				throw new AssertionError(e);
 			}
-			server.runOnServer(s -> DeadHeadManager.handleDeath(connection.getServerPlayer(),
-				List.of(Kept.loose(new ItemStack(Items.DIAMOND))), List.of()));
+			server.runOnServer(s -> {
+				DeadHeadManager.handleDeath(connection.getServerPlayer(), List.of(Kept.loose(new ItemStack(Items.DIAMOND))), List.of());
+				UUID somebody = UUID.randomUUID();
+				LostHeads.begin(somebody, new LostHeads.Search(GlobalPos.of(Level.OVERWORLD, BlockPos.ZERO), 1L, "Sam", "", "", "Ro", somebody));
+				SentHome.pack(new DeadHeadManager.DeadHeadEntry(somebody, "Sam", List.of(Kept.loose(new ItemStack(Items.DIAMOND))), 1L, false, true));
+			});
 			long until = System.currentTimeMillis() + PATIENCE_MS;
 			while (System.currentTimeMillis() < until) context.waitTicks(20);
-			if (heads(file) != 0) throw new AssertionError("the save went through with a folder in its way, so nothing here is tested");
+			if (saved(file, "entries") != 0) throw new AssertionError("the save went through with a folder in its way, so nothing here is tested");
 
 			try {
 				Files.delete(temporary.resolve("in-the-way"));
@@ -53,17 +62,19 @@ public final class SavesAgain implements FabricClientGameTest {
 				throw new AssertionError(e);
 			}
 			until = System.currentTimeMillis() + PATIENCE_MS;
-			while (heads(file) == 0) {
+			while (saved(file, "entries") == 0) {
 				if (System.currentTimeMillis() > until) throw new AssertionError("a head whose save failed was never saved once there was room");
 				context.waitTicks(20);
 			}
+			if (saved(file, "searches") == 0) throw new AssertionError("an errand whose save failed was never saved once there was room");
+			if (saved(file, "sentHome") == 0) throw new AssertionError("things sent home whose save failed were never saved once there was room");
 		}
 	}
 
-	private static int heads(Path file) {
+	private static int saved(Path file, String what) {
 		if (!Files.exists(file)) return 0;
 		try {
-			return NbtIo.readCompressed(file, NbtAccounter.unlimitedHeap()).getListOrEmpty("entries").size();
+			return NbtIo.readCompressed(file, NbtAccounter.unlimitedHeap()).getListOrEmpty(what).size();
 		} catch (IOException e) {
 			throw new AssertionError(e);
 		}

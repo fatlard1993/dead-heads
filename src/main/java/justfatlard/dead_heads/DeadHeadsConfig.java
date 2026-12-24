@@ -14,6 +14,7 @@ public class DeadHeadsConfig {
 	private static final Path CONFIG_PATH = FabricLoader.getInstance().getConfigDir().resolve("dead-heads.properties");
 
 	private static int lockDurationMinutes = 5;
+	private static int lostHeadDays = 30;
 	private static boolean mobHeadsDefault = false;
 	private static int mobHeadDecaySeconds = 600;
 
@@ -24,6 +25,11 @@ public class DeadHeadsConfig {
 			# Minutes before a death head unlocks for other players to loot.
 			# Set to 0 to disable locking entirely.
 			lock_duration_minutes=5
+
+			# Days a player's head lies unclaimed before a villager may send somebody
+			# else to find it, with Village Quests installed.
+			# Set to 0 and villagers never do.
+			lost_head_days=30
 
 			# Starting value of the dead-heads:mob_heads game rule for worlds that
 			# have never set it. With the rule on, a mob killed by a player leaves
@@ -56,6 +62,7 @@ public class DeadHeadsConfig {
 		}
 
 		lockDurationMinutes = getInt(props, "lock_duration_minutes", lockDurationMinutes);
+		lostHeadDays = getInt(props, "lost_head_days", lostHeadDays);
 		mobHeadsDefault = getBoolean(props, "mob_heads_default", mobHeadsDefault);
 		mobHeadDecaySeconds = getInt(props, "mob_head_decay_seconds", mobHeadDecaySeconds);
 		LOGGER.info("[{}] Config loaded from {}", Main.MOD_ID, CONFIG_PATH);
@@ -129,9 +136,11 @@ public class DeadHeadsConfig {
 	}
 
 	public static int lockDurationMinutes() { return lockDurationMinutes; }
+	public static int lostHeadDays() { return lostHeadDays; }
 	public static int mobHeadDecaySeconds() { return mobHeadDecaySeconds; }
 
 	public static void setLockDurationMinutes(int minutes) { lockDurationMinutes = minutes; store("lock_duration_minutes", String.valueOf(minutes)); }
+	public static void setLostHeadDays(int days) { lostHeadDays = days; store("lost_head_days", String.valueOf(days)); }
 	public static void setMobHeadsDefault(boolean on) { mobHeadsDefault = on; store("mob_heads_default", String.valueOf(on)); }
 	public static void setMobHeadDecaySeconds(int seconds) { mobHeadDecaySeconds = seconds; store("mob_head_decay_seconds", String.valueOf(seconds)); }
 
@@ -142,6 +151,10 @@ public class DeadHeadsConfig {
 			.number("lockDuration", "Head lock, minutes", 0, 60, 1, 5)
 			.describe("How long a dropped head is the dead player's alone")
 			.backedBy(player -> lockDurationMinutes(), (player, v) -> setLockDurationMinutes(v));
+		justfatlard.pandorical.api.PandoricalApi.settings().serverGroup(Main.MOD_ID, "Dead Heads")
+			.number("lostHeadDays", "Lost heads, days", 0, 180, 5, 30)
+			.describe("How long a player's head lies unclaimed before a villager may send somebody else to find it; 0 and they never do. Needs Village Quests")
+			.backedBy(player -> lostHeadDays(), (player, v) -> setLostHeadDays(v));
 		justfatlard.pandorical.api.PandoricalApi.settings().serverGroup(Main.MOD_ID, "Dead Heads")
 			.toggle("mobHeads", "Mob heads by default", false)
 			.describe("Mobs drop heads without being asked")

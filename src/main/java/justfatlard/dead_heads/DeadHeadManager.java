@@ -21,7 +21,6 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.BiFunction;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
@@ -29,8 +28,10 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.tags.FluidTags;
@@ -170,6 +171,56 @@ public class DeadHeadManager {
 		for (ItemStack compass : pending) DeathCompass.give(player, compass);
 	}
 
+	/** A player's head nobody has emptied for a long time. */
+	public record Unclaimed(GlobalPos head, String ownerName, long deathTimeMs) {}
+
+	/** Nearer than this and the village would have seen to it; further is no errand on foot. */
+	private static final int NEAREST_LOST = 48;
+	private static final int FURTHEST_LOST = 1500;
+	/** Kinds of thing in a head before it is worth sending anybody. Kinds, as a pack of dirt is easily died with. */
+	private static final int WORTH_THE_WALK = 5;
+
+	/** Heads of players other than this one, unclaimed this many days, in walking distance: nearest first. None at 0 days. */
+	public static List<Unclaimed> unclaimedNear(ServerLevel level, BlockPos from, UUID asker, int days) {
+		if (days <= 0) return List.of();
+		String dimension = level.dimension().identifier().toString();
+		List<Unclaimed> found = new ArrayList<>();
+		entries.forEach((key, head) -> {
+			if (head.mobHead || head.ownerUuid == null || head.ownerUuid.equals(asker) || !key.dimension().equals(dimension)) return;
+			if (daysSince(head.deathTimeMs) < days) return;
+			double distance = Math.sqrt(flatDistSqr(from, key.pos()));
+			if (distance < NEAREST_LOST || distance > FURTHEST_LOST) return;
+			if (head.items.stream().map(kept -> kept.stack().getItem()).distinct().count() < WORTH_THE_WALK) return;
+			found.add(new Unclaimed(globalPos(key), head.ownerName, head.deathTimeMs));
+		});
+		found.sort(Comparator.comparingDouble(head -> flatDistSqr(from, head.head().pos())));
+		return found;
+	}
+
+	private static double flatDistSqr(BlockPos one, BlockPos other) {
+		double dx = one.getX() - other.getX();
+		double dz = one.getZ() - other.getZ();
+		return dx * dx + dz * dz;
+	}
+
+	public static long daysSince(long timeMs) {
+		return (System.currentTimeMillis() - timeMs) / (24L * 60 * 60 * 1000);
+	}
+
+	/** Whether that death's own head is still there, and not another's that has since taken its place. */
+	public static boolean isStanding(GlobalPos head, long deathTimeMs) {
+		DeadHeadEntry entry = entries.get(keyFor(head));
+		return entry != null && entry.deathTimeMs == deathTimeMs;
+	}
+
+	public static void markDirty() {
+		dirty = true;
+	}
+
+	private static DimPos keyFor(GlobalPos head) {
+		return new DimPos(head.dimension().identifier().toString(), head.pos());
+	}
+
 	private static DimPos keyFor(Level world, BlockPos pos) {
 		return new DimPos(world.dimension().identifier().toString(), pos);
 	}
@@ -211,8 +262,7 @@ public class DeadHeadManager {
 	 * away.
 	 */
 	public static boolean hasHead(GlobalPos target) {
-		return entries.containsKey(
-			new DimPos(target.dimension().identifier().toString(), target.pos()));
+		return entries.containsKey(keyFor(target));
 	}
 
 	static class DeadHeadEntry {
@@ -371,18 +421,18 @@ public class DeadHeadManager {
 	 * <p>Only into an empty slot: anything they are wearing now they put on after dying, and
 	 * swapping it for the older piece is not a favour. Slot type rather than an armour tag, so a
 	 * carved pumpkin or a skull goes back to the head it was on.
+	 *
+	 * @return false where the pack is full, with what would not fit left in the stack
 	 */
-	private static void handBack(ServerPlayer player, ItemStack stack) {
+	private static boolean handBack(ServerPlayer player, ItemStack stack) {
 		EquipmentSlot slot = player.getEquipmentSlotForItem(stack);
 
 		if (slot.getType() == EquipmentSlot.Type.HUMANOID_ARMOR && player.getItemBySlot(slot).isEmpty()) {
 			player.setItemSlot(slot, stack);
-			return;
+			return true;
 		}
 
-		if (!player.getInventory().add(stack)) {
-			player.drop(stack, false, Prediction.SERVER_ONLY);
-		}
+		return player.getInventory().add(stack);
 	}
 
 	/**
@@ -395,8 +445,10 @@ public class DeadHeadManager {
 	 *
 	 * <p>Armour is put on by writing the slot rather than by equipping it, because at this point
 	 * it is not a thing being put on: it is the thing that was already on, coming back.
+	 *
+	 * @return what there was no room for
 	 */
-	private static void restore(ServerPlayer player, List<Kept> items) {
+	private static List<Kept> restore(ServerPlayer player, List<Kept> items) {
 		var inventory = player.getInventory();
 		List<Kept> homeless = new ArrayList<>();
 
@@ -419,7 +471,7 @@ public class DeadHeadManager {
 
 		// After the placed ones, so that a stack with a home does not lose it to something that
 		// had none arriving first.
-		for (Kept kept : homeless) handBack(player, kept.stack());
+		homeless.removeIf(kept -> handBack(player, kept.stack()));
 
 		inventory.setChanged();
 
@@ -427,6 +479,24 @@ public class DeadHeadManager {
 		// only ever their own head: sorting somebody's pack because they looted a stranger's
 		// skull would be a rummage they did not ask for.
 		PackSorting.sort(player);
+		return homeless;
+	}
+
+	/**
+	 * A head's things into a pack: back where they were for its owner, and in as they come for anybody
+	 * else.
+	 *
+	 * @return what there was no room for
+	 */
+	static List<Kept> giveBack(ServerPlayer player, List<Kept> items, boolean owner) {
+		if (owner) return restore(player, items);
+		List<Kept> left = new ArrayList<>();
+		for (Kept kept : items) {
+			if (kept.stack().isEmpty()) continue;
+			ItemStack stack = kept.stack().copy();
+			if (!handBack(player, stack)) left.add(new Kept(stack, kept.namespace(), kept.slot()));
+		}
+		return left;
 	}
 
 	private static void dropItems(ServerLevel level, BlockPos pos, List<Kept> items) {
@@ -451,8 +521,9 @@ public class DeadHeadManager {
 		if (entry == null) return InteractionResult.PASS;
 
 		boolean isOwner = entry.isOwner(player);
+		boolean sentForIt = LostHeads.isSeeking((ServerPlayer) player, globalPos(key), entry.deathTimeMs);
 
-		if (!entry.unlocked && !isOwner) {
+		if (!entry.unlocked && !isOwner && !sentForIt) {
 			long remainingMs = lockDurationMs(world, pos) - (System.currentTimeMillis() - entry.deathTimeMs);
 			long remainingSec = Math.max(1, remainingMs / 1000);
 			String timeStr = remainingSec >= 60
@@ -474,12 +545,18 @@ public class DeadHeadManager {
 			return InteractionResult.FAIL;
 		}
 
-		if (isOwner) {
-			restore(serverPlayer, entry.items);
-		} else {
-			for (Kept kept : entry.items) {
-				if (!kept.stack().isEmpty()) handBack(serverPlayer, kept.stack().copy());
-			}
+		if (sentForIt && LostHeads.ask(serverPlayer, globalPos(key), entry)) return InteractionResult.SUCCESS;
+
+		empty(serverPlayer, key, entry);
+		return InteractionResult.SUCCESS;
+	}
+
+	/** Everything in a head to the player emptying it, and the head gone. */
+	private static void empty(ServerPlayer serverPlayer, DimPos key, DeadHeadEntry entry) {
+		boolean isOwner = entry.isOwner(serverPlayer);
+		LostHeads.found(serverPlayer, globalPos(key), entry.deathTimeMs, LostHeads.Ending.KEPT);
+		for (Kept left : giveBack(serverPlayer, entry.items, isOwner)) {
+			serverPlayer.drop(left.stack(), false, Prediction.SERVER_ONLY);
 		}
 
 		// The consolation trophy is a player-head thing: a mob head has no owner
@@ -494,7 +571,11 @@ public class DeadHeadManager {
 			}
 		}
 
-		world.removeBlock(pos, false);
+		remove(serverPlayer, key);
+	}
+
+	private static void remove(ServerPlayer serverPlayer, DimPos key) {
+		serverPlayer.level().removeBlock(key.pos(), false);
 		entries.remove(key);
 		dirty = true;
 
@@ -502,8 +583,61 @@ public class DeadHeadManager {
 		// only now: everybody else's goes on the next sweep, which is the same rule reaching
 		// them a second later.
 		DeathCompass.settle(serverPlayer);
+	}
 
-		return InteractionResult.SUCCESS;
+	/** How far from a head an answer about it still counts: the screen may have been open a while. */
+	private static final double REACH = 8;
+
+	/** The head an answer is about, or null, and the player told, where it can no longer be acted on. */
+	private static DeadHeadEntry answerable(ServerPlayer player, GlobalPos head, long deathTimeMs) {
+		DeadHeadEntry entry = isStanding(head, deathTimeMs) ? entries.get(keyFor(head)) : null;
+		if (entry == null) {
+			player.sendSystemMessage(Component.literal("The head is gone"));
+			return null;
+		}
+		if (!player.isAlive() || !player.level().dimension().equals(head.dimension())
+				|| !head.pos().closerToCenterThan(player.position(), REACH)) {
+			player.sendSystemMessage(Component.literal("You are too far from the head"));
+			return null;
+		}
+		if (Lent.why(player) != null) {
+			player.sendSystemMessage(Component.literal("The head is as you found it"));
+			return null;
+		}
+		return entry;
+	}
+
+	/** Chosen at a lost head: what is in it is the finder's. */
+	public static void keep(ServerPlayer player, GlobalPos head, long deathTimeMs) {
+		DeadHeadEntry entry = answerable(player, head, deathTimeMs);
+		if (entry != null) empty(player, keyFor(head), entry);
+	}
+
+	/**
+	 * Chosen at a lost head: all of it by post to its owner, passing through nobody's pack.
+	 *
+	 * <p>The letter goes first and this record is written straight after it. A crash between the two
+	 * leaves a claim to nothing with the head still standing, and never things with no claim to them.
+	 */
+	public static void sendHome(ServerPlayer player, GlobalPos head, long deathTimeMs) {
+		DeadHeadEntry entry = answerable(player, head, deathTimeMs);
+		if (entry == null) return;
+
+		MinecraftServer server = player.level().getServer();
+		ItemStack claim = SentHome.pack(entry);
+		try {
+			justfatlard.dead_heads.integration.HeadPost.send(server, entry.ownerUuid, player.getGameProfile().name(),
+				daysSince(deathTimeMs), claim);
+		} catch (RuntimeException | LinkageError e) {
+			SentHome.unpack(claim);
+			Main.LOGGER.error("[{}] Could not send a head home, so it stays where it is", Main.MOD_ID, e);
+			player.sendSystemMessage(Component.literal("The post would not take it. The head is as you found it"));
+			return;
+		}
+
+		LostHeads.found(player, head, deathTimeMs, LostHeads.Ending.SENT);
+		remove(player, keyFor(head));
+		save(server);
 	}
 
 	public static boolean onBlockBreakBefore(Level world, Player player, BlockPos pos, BlockState state, BlockEntity entity) {
@@ -525,6 +659,9 @@ public class DeadHeadManager {
 
 		DeadHeadEntry entry = entries.remove(keyFor(world, pos));
 		if (entry == null) return;
+		if (player instanceof ServerPlayer finder) {
+			LostHeads.found(finder, GlobalPos.of(world.dimension(), pos), entry.deathTimeMs, LostHeads.Ending.KEPT);
+		}
 
 		dropItems((ServerLevel) world, pos, entry.items);
 		dirty = true;
@@ -623,6 +760,8 @@ public class DeadHeadManager {
 		}
 		writing.join();
 		entries.clear();
+		SentHome.clear();
+		LostHeads.clear();
 	}
 
 	private static Path getDataPath(MinecraftServer server) {
@@ -633,7 +772,7 @@ public class DeadHeadManager {
 		Path path = getDataPath(server);
 		if (!Files.exists(path)) return;
 
-		HolderLookup.Provider registries = server.registryAccess();
+		RegistryOps<Tag> ops = server.registryAccess().createSerializationContext(NbtOps.INSTANCE);
 
 		try {
 			// Unlimited, because this is a file we wrote. The default quota is two megabytes and
@@ -657,22 +796,12 @@ public class DeadHeadManager {
 				long deathTime = tag.getLongOr("deathTime", 0L);
 				boolean unlocked = tag.getBooleanOr("unlocked", false);
 
-				List<Kept> items = new ArrayList<>();
-				ListTag itemList = tag.getListOrEmpty("items");
-				for (int j = 0; j < itemList.size(); j++) {
-					if (!(itemList.get(j) instanceof CompoundTag itemNbt)) continue;
-
-					// Written before this mod recorded where things were: everything in an older
-					// head comes back the way it always did, in the first free square.
-					String namespace = itemNbt.getStringOr("ns", "");
-					int slot = itemNbt.getIntOr("slot", Kept.NOWHERE);
-
-					itemNbt.read(ItemStack.MAP_CODEC, registries.createSerializationContext(NbtOps.INSTANCE))
-						.ifPresent(stack -> items.add(new Kept(stack, namespace, slot)));
-				}
-
+				List<Kept> items = readItems(tag.getListOrEmpty("items"), ops);
 				entries.put(new DimPos(dimension, pos), new DeadHeadEntry(ownerUuid, ownerName, items, deathTime, mobHead, unlocked));
 			}
+
+			SentHome.read(root.getListOrEmpty("sentHome"), ops);
+			LostHeads.read(root.getListOrEmpty("searches"));
 
 			Main.LOGGER.info("[{}] Loaded {} death heads", Main.MOD_ID, entries.size());
 		} catch (IOException e) {
@@ -718,7 +847,7 @@ public class DeadHeadManager {
 
 	static void save(MinecraftServer server) {
 		Path path = getDataPath(server);
-		HolderLookup.Provider registries = server.registryAccess();
+		RegistryOps<Tag> ops = server.registryAccess().createSerializationContext(NbtOps.INSTANCE);
 
 		CompoundTag root = new CompoundTag();
 		ListTag list = new ListTag();
@@ -741,28 +870,49 @@ public class DeadHeadManager {
 			tag.putBoolean("mobHead", entry.mobHead);
 			tag.putBoolean("unlocked", entry.unlocked);
 
-			ListTag itemList = new ListTag();
-			for (Kept kept : entry.items) {
-				if (kept.stack().isEmpty()) continue;
-
-				CompoundTag itemNbt = new CompoundTag();
-				itemNbt.store(ItemStack.MAP_CODEC, registries.createSerializationContext(NbtOps.INSTANCE), kept.stack());
-				if (kept.slot() != Kept.NOWHERE) itemNbt.putInt("slot", kept.slot());
-				if (!kept.namespace().isEmpty()) itemNbt.putString("ns", kept.namespace());
-				itemList.add(itemNbt);
-			}
-			tag.put("items", itemList);
+			tag.put("items", writeItems(entry.items, ops));
 
 			list.add(tag);
 		}
 
 		root.put("entries", list);
+		root.put("sentHome", SentHome.write(ops));
+		root.put("searches", LostHeads.write());
 
 		// Whoever saves clears the mark once this returns, so a write that fails has to set it again:
 		// on the server's thread, which is after that.
 		writing = writing.thenRunAsync(() -> {
 			if (!write(root, path)) server.execute(() -> dirty = true);
 		}, Util.ioPool());
+	}
+
+	static ListTag writeItems(List<Kept> items, RegistryOps<Tag> ops) {
+		ListTag itemList = new ListTag();
+		for (Kept kept : items) {
+			if (kept.stack().isEmpty()) continue;
+
+			CompoundTag itemNbt = new CompoundTag();
+			itemNbt.store(ItemStack.MAP_CODEC, ops, kept.stack());
+			if (kept.slot() != Kept.NOWHERE) itemNbt.putInt("slot", kept.slot());
+			if (!kept.namespace().isEmpty()) itemNbt.putString("ns", kept.namespace());
+			itemList.add(itemNbt);
+		}
+		return itemList;
+	}
+
+	static List<Kept> readItems(ListTag itemList, RegistryOps<Tag> ops) {
+		List<Kept> items = new ArrayList<>();
+		for (int j = 0; j < itemList.size(); j++) {
+			if (!(itemList.get(j) instanceof CompoundTag itemNbt)) continue;
+
+			// Written before this mod recorded where things were: everything in an older
+			// head comes back the way it always did, in the first free square.
+			String namespace = itemNbt.getStringOr("ns", "");
+			int slot = itemNbt.getIntOr("slot", Kept.NOWHERE);
+
+			itemNbt.read(ItemStack.MAP_CODEC, ops).ifPresent(stack -> items.add(new Kept(stack, namespace, slot)));
+		}
+		return items;
 	}
 
 	/** Through a temporary file, so a crash mid-write leaves the last save whole. False if it could not be written. */
