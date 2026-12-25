@@ -758,11 +758,15 @@ public class DeadHeadManager {
 
 		root.put("entries", list);
 
-		writing = writing.thenRunAsync(() -> write(root, path), Util.ioPool());
+		// Whoever saves clears the mark once this returns, so a write that fails has to set it again:
+		// on the server's thread, which is after that.
+		writing = writing.thenRunAsync(() -> {
+			if (!write(root, path)) server.execute(() -> dirty = true);
+		}, Util.ioPool());
 	}
 
-	/** Through a temporary file, so a crash mid-write leaves the last save whole. */
-	private static void write(CompoundTag root, Path path) {
+	/** Through a temporary file, so a crash mid-write leaves the last save whole. False if it could not be written. */
+	private static boolean write(CompoundTag root, Path path) {
 		try {
 			Files.createDirectories(path.getParent());
 			Path temporary = path.resolveSibling(path.getFileName() + ".tmp");
@@ -772,8 +776,10 @@ public class DeadHeadManager {
 			} catch (AtomicMoveNotSupportedException e) {
 				Files.move(temporary, path, StandardCopyOption.REPLACE_EXISTING);
 			}
+			return true;
 		} catch (IOException | RuntimeException e) {
-			Main.LOGGER.error("[{}] Failed to save death head data: {}", Main.MOD_ID, e.getMessage());
+			Main.LOGGER.error("[{}] Failed to save death head data, and will try again: {}", Main.MOD_ID, e.getMessage());
+			return false;
 		}
 	}
 
