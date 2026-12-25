@@ -149,7 +149,7 @@ public class DeadHeadsConfig {
 		justfatlard.pandorical.api.PandoricalApi.commandHelp().describe("/deadheads", "For operators: where a player last died, and sending them back there");
 		justfatlard.pandorical.api.PandoricalApi.settings().serverGroup(Main.MOD_ID, "Dead Heads")
 			.number("lockDuration", "Head lock, minutes", 0, 60, 1, 5)
-			.describe("How long a dropped head is the dead player's alone")
+			.describe("How long a dropped head is the dead player's alone; 0 and it is anyone's from the start")
 			.backedBy(player -> lockDurationMinutes(), (player, v) -> setLockDurationMinutes(v));
 		justfatlard.pandorical.api.PandoricalApi.settings().serverGroup(Main.MOD_ID, "Dead Heads")
 			.number("lostHeadDays", "Lost heads, days", 0, 180, 5, 30)

@@ -109,7 +109,7 @@ public class DeadHeadManager {
 		return null;
 	}
 
-	/** How long a head here stays its owner's. */
+	/** How long a head here stays its owner's: 0, and it never is. */
 	private static long lockDurationMs(Level level, BlockPos pos) {
 		Long own = level instanceof ServerLevel serverLevel ? placeLockMs(serverLevel, pos) : null;
 		return own != null ? own : DeadHeadsConfig.getLockDurationMs();
@@ -331,8 +331,7 @@ public class DeadHeadManager {
 		}
 
 		int rotation = Mth.floor((player.getYRot() * 16.0F / 360.0F) + 0.5F) & 15;
-		Long placeLock = placeLockMs(level, headPos);
-		if (placeLock != null && placeLock == 0) unlocked = true;
+		if (lockDurationMs(level, headPos) <= 0) unlocked = true;
 		// A head that starts unlocked starts as what an unlocked head turns into.
 		Block headBlock = unlocked ? Blocks.SKELETON_SKULL : Blocks.PLAYER_HEAD;
 		BlockState headState = headBlock.defaultBlockState().setValue(SkullBlock.ROTATION, rotation);
@@ -724,7 +723,7 @@ public class DeadHeadManager {
 			}
 
 			long lockDuration = lockDurationMs(level, dimPos.pos());
-			if (!entry.unlocked && lockDuration > 0 && (now - entry.deathTimeMs) >= lockDuration) {
+			if (!entry.unlocked && (now - entry.deathTimeMs) >= lockDuration) {
 				entry.unlocked = true;
 				int rotation = state.getValue(SkullBlock.ROTATION);
 				level.setBlock(dimPos.pos(), Blocks.SKELETON_SKULL.defaultBlockState().setValue(SkullBlock.ROTATION, rotation), Block.UPDATE_ALL);
