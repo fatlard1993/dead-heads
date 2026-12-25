@@ -4,6 +4,11 @@
   ],
   "group": "Storage and crafting",
   "versions": {
+    "1.2.19": [
+      "A head that could not be saved, as when the server's disk is full, is saved as soon as there is room, not lost at the next restart.",
+      "A villager may give you a map to a head nobody came back for, to keep or send home to its owner by mail.",
+      "A head lock of 0 minutes is no lock, on heads already standing too, where it locked every head to its owner for good."
+    ],
     "1.2.16": [
       "Where your head waits names its world, as in the Nether, where it said in the the_nether."
     ],
