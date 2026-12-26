@@ -118,7 +118,7 @@ public final class LostHeadQuests {
 			player.sendSystemMessage(Component.literal("Somebody got to " + search.ownerName + "'s head before you. "
 				+ search.villagerName + " isn't waiting on you for it"));
 			VillagerVoice.queue(player, search.villager, search.villagerName,
-				"I heard somebody got there first. Well. It isn't lying out there any more, and that's all I wanted. Thank you for going.");
+				"I heard that somebody else found it first. That's all right. Thank you for looking!");
 		}
 	}
 
@@ -167,13 +167,8 @@ public final class LostHeadQuests {
 		}
 
 		@Override
-		public Item getSubmissionItem() {
-			return Items.FILLED_MAP;
-		}
-
-		@Override
 		public String getProgressHint(ServerPlayer player) {
-			return "Not found it? It's " + search.whereabouts + ". Look for a skull. You may have to dig.";
+			return "Haven't you found it yet? It's " + search.whereabouts + ". Look for a skull. You might have to dig!";
 		}
 
 		@Override
@@ -201,13 +196,13 @@ public final class LostHeadQuests {
 			completed = true;
 			drop(player, search);
 			if (search.ending == Ending.KEPT) {
-				VillagerVoice.queue(player, villagerUuid, requesterName, "So that's what became of it. Better in your hands than in the ground. "
-					+ search.ownerName + " had long enough to come back for it.");
+				VillagerVoice.queue(player, villagerUuid, requesterName, "You found it! You can keep what was with it. "
+					+ search.ownerName + " never came back for it.");
 				return;
 			}
 			VillagerVoice.queueBeats(player, villagerUuid, requesterName, List.of(
-				"You sent it home? All of it? *sits down* I didn't think anybody would.",
-				"Here. It isn't much. " + search.ownerName + " would give you more, I expect."));
+				"You sent it all home? That was so kind of you!",
+				"Here, take these emeralds. I'm sure " + search.ownerName + " would thank you too."));
 			player.getInventory().placeItemBackInInventory(new ItemStack(Items.EMERALD, EMERALDS_SENT), Prediction.SERVER_ONLY);
 		}
 
