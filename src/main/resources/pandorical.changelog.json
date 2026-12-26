@@ -4,6 +4,9 @@
   ],
   "group": "Storage and crafting",
   "versions": {
+    "1.2.20": [
+      "Telling a villager about a lost head no longer asks for their map, and they thank you in plain words."
+    ],
     "1.2.19": [
       "A head that could not be saved, as when the server's disk is full, is saved as soon as there is room, not lost at the next restart.",
       "A villager may give you a map to a head nobody came back for, to keep or send home to its owner by mail.",
