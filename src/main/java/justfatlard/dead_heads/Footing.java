@@ -69,6 +69,21 @@ public final class Footing {
 		return true;
 	}
 
+	/** The highest block somebody at this spot belongs under: a roofed world's roof, unless they are on top of it. */
+	static int top(ServerLevel level, BlockPos pos) {
+		if (!level.dimensionType().hasCeiling()) return level.getMaxY();
+		int roof = level.getMinY() + level.dimensionType().logicalHeight() - 1;
+		return pos.getY() > roof ? level.getMaxY() : roof;
+	}
+
+	/** Something to stand on at this spot: the block under it, or under the head it is on, if that holds nobody up. */
+	static void floorFor(ServerLevel level, BlockPos feet) {
+		BlockPos floor = feet.below();
+		if (level.getBlockState(floor).getBlock() instanceof AbstractSkullBlock) floor = floor.below();
+		if (solid(level, floor) || !level.getBlockState(floor).canBeReplaced()) return;
+		level.setBlock(floor, FLOOR.defaultBlockState(), Block.UPDATE_ALL);
+	}
+
 	/** A block under this spot when falling from it would end below the world. */
 	static void floorUnder(ServerLevel level, BlockPos pos) {
 		BlockPos below = pos.below();

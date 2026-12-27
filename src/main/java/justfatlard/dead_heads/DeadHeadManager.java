@@ -950,7 +950,7 @@ public class DeadHeadManager {
 	 */
 	private static BlockPos findHeadPosition(ServerLevel level, BlockPos deathPos, boolean requireFree) {
 		int minY = level.getMinY();
-		int maxY = level.getMaxY();
+		int maxY = Footing.top(level, deathPos);
 
 		int x = deathPos.getX();
 		int y = Math.clamp(deathPos.getY(), minY + 1, maxY - 1);

@@ -164,15 +164,20 @@ public final class DeadReckoning {
 	 * in the same cave as the head rather than a nearer one on the far side of a wall. On top of
 	 * the head counts while something is under it, and wins a tie: a skull is a low block, and on
 	 * it is at the spot. A head sealed in has no open way out, so then it is the nearest spot
-	 * through the rock, and failing that the first one straight up.
+	 * through the rock, and failing that the first room straight up, with a floor put in it if it
+	 * has none: over a lava sea the only ground above the head was the top of the nether's roof,
+	 * which nobody can get down from.
 	 */
 	private static BlockPos standingSpot(ServerLevel level, BlockPos head) {
 		BlockPos walked = walkToStand(level, head);
 		if (walked != null) return walked;
 		BlockPos near = nearestStand(level, head);
 		if (near != null) return near;
-		for (BlockPos up = head.above(); up.getY() < level.getMaxY() - 1; up = up.above()) {
-			if (standable(level, up)) return up;
+		int top = Footing.top(level, head);
+		for (BlockPos up = head.above(); up.getY() < top; up = up.above()) {
+			if (!roomToStand(level, up)) continue;
+			Footing.floorFor(level, up);
+			return up;
 		}
 		return head.above();
 	}
