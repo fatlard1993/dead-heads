@@ -20,6 +20,7 @@ public class DeadHeadsConfig {
 	private static boolean wholeBody = false;
 	private static boolean ragdoll = false;
 	private static boolean mobRagdoll = false;
+	private static boolean sharpHarvest = false;
 
 	private static final String DEFAULT_CONFIG = """
 			# Dead Heads Configuration
@@ -58,6 +59,11 @@ public class DeadHeadsConfig {
 
 			# The same for mobs.
 			mob_ragdoll=false
+
+			# An animal killed by a player leaves a skull holding its meat and leather,
+			# and only something sharp in hand (a sword, an axe or a throwing knife)
+			# gets them out. Monsters and players are unchanged.
+			sharp_harvest=false
 			""";
 
 	public static void load() {
@@ -82,6 +88,7 @@ public class DeadHeadsConfig {
 		wholeBody = getWholeBody(props);
 		ragdoll = getBoolean(props, "ragdoll", ragdoll);
 		mobRagdoll = getBoolean(props, "mob_ragdoll", mobRagdoll);
+		sharpHarvest = getBoolean(props, "sharp_harvest", sharpHarvest);
 		LOGGER.info("[{}] Config loaded from {}", Main.MOD_ID, CONFIG_PATH);
 	}
 
@@ -101,6 +108,7 @@ public class DeadHeadsConfig {
 	public static boolean wholeBody() { return wholeBody; }
 	public static boolean ragdoll() { return ragdoll; }
 	public static boolean mobRagdoll() { return mobRagdoll; }
+	public static boolean sharpHarvest() { return sharpHarvest; }
 
 	private static boolean getWholeBody(Properties props) {
 		String value = props.getProperty("death_leaves", "head").trim();
@@ -178,6 +186,7 @@ public class DeadHeadsConfig {
 	public static void setWholeBody(boolean on) { wholeBody = on; store("death_leaves", on ? "body" : "head"); }
 	public static void setRagdoll(boolean on) { ragdoll = on; store("ragdoll", String.valueOf(on)); }
 	public static void setMobRagdoll(boolean on) { mobRagdoll = on; store("mob_ragdoll", String.valueOf(on)); }
+	public static void setSharpHarvest(boolean on) { sharpHarvest = on; store("sharp_harvest", String.valueOf(on)); }
 
 	/** The file's knobs in the mod menu, for ops. */
 	public static void menu() {
@@ -213,6 +222,10 @@ public class DeadHeadsConfig {
 			.toggle("mobRagdoll", "Mobs fall limp", false)
 			.describe("The same for mobs. Seen by players with Pandorical")
 			.backedBy(player -> mobRagdoll(), (player, v) -> setMobRagdoll(v));
+		justfatlard.pandorical.api.PandoricalApi.settings().serverGroup(Main.MOD_ID, "Dead Heads")
+			.toggle("sharpHarvest", "Meat and leather need a blade", false)
+			.describe("An animal a player kills leaves a skull holding its meat and leather, and only a sword, an axe or a throwing knife gets them out. Monsters and players are unchanged")
+			.backedBy(player -> sharpHarvest(), (player, v) -> setSharpHarvest(v));
 	}
 
 }

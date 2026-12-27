@@ -1,0 +1,14 @@
+{
+  "values": [
+    "#minecraft:swords",
+    "#minecraft:axes",
+    {
+      "id": "fletch_craft:flint_throwing_knife",
+      "required": false
+    },
+    {
+      "id": "fletch_craft:obsidian_throwing_knife",
+      "required": false
+    }
+  ]
+}

@@ -16,7 +16,7 @@ You also respawn holding a compass pointed at it, because knowing your things ar
 
 Optionally, mobs do the same: one killed by a player leaves its drops in a head at the spot it fell, and that head rots if nobody claims it.
 
-A server can also have the dead leave their whole body instead of a head, and have them fall limp instead of toppling over.
+A server can also have the dead leave their whole body instead of a head, and have them fall limp instead of toppling over. It can also ask for something sharp to get the meat and leather off an animal.
 
 ## The few things to know
 
@@ -31,7 +31,7 @@ A server can also have the dead leave their whole body instead of a head, and ha
 - [The death compass](docs/compass.md): what it points at, when it is spent, and where it is put.
 - [Soulbound](docs/soulbound.md): the one enchantment, what it keeps, and where it is found.
 - [Dead Reckoning](docs/dead-reckoning.md): the potion, the order of its jumps, where it lands you, and the chests that carry a bottle.
-- [Mob heads](docs/mob-heads.md): heads for mobs a player kills, and how they rot.
+- [Mob heads](docs/mob-heads.md): heads for mobs a player kills, how they rot, and asking for a blade to take meat and leather.
 - [Lost heads](docs/lost-heads.md): with Village Quests, a villager's map to a head nobody came back for, and sending it home.
 - [Whole bodies and limp falls](docs/bodies.md): a body in place of a head, and deaths that tumble instead of toppling, both for a server to turn on.
 - [Details worth knowing](docs/details.md): water, lava, the void, extra slots, unloaded chunks and restarts.
@@ -41,7 +41,7 @@ A server can also have the dead leave their whole body instead of a head, and ha
 
 ### Configuration
 
-With Pandorical installed, all seven are on the Dead Heads page of the mod menu, for ops. The file is where they are kept, `config/dead-heads.properties`:
+With Pandorical installed, all eight are on the Dead Heads page of the mod menu, for ops. The file is where they are kept, `config/dead-heads.properties`:
 
 | Key | Default | |
 |---|---|---|
@@ -52,6 +52,7 @@ With Pandorical installed, all seven are on the Dead Heads page of the mod menu,
 | `death_leaves` | head | What a dead player leaves: `head`, or `body` for a whole body lying where they fell |
 | `ragdoll` | false | A dying player falls limp, for players with Pandorical to see |
 | `mob_ragdoll` | false | The same for mobs |
+| `sharp_harvest` | false | Meat and leather come off an animal only with [something sharp](docs/mob-heads.md#meat-and-leather-need-a-blade) in hand |
 
 The decay timer is wall-clock, so mob heads age while the server is offline.
 

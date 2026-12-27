@@ -20,6 +20,7 @@ For what the mod is and how it plays, see [README.md](README.md).
 | `DeadHeadsGameRules.java` | The `dead-heads:mob_heads` game rule |
 | `DeadHeadsConfig.java` | The properties file, and its page in Pandorical's mod menu |
 | `ExtraSlots.java` | Emptying and refilling the slots other mods add |
+| `Butchery.java` | Which kills have to be cut up, and what cuts them. What counts as sharp and what has to be cut are the item tags `dead-heads:sharp` and `dead-heads:cut_from_animals` |
 | `MobHeads.java` | Which head a mob gets, and what its loot fertilises |
 | `LostHeads.java` | Who has been sent after whose head, and how it went; saved with the heads |
 | `LostHeadMap.java` | The map a villager draws, and the words for where a head is |

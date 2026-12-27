@@ -99,6 +99,7 @@ public class DeadHeadManager {
 		pendingCompasses.clear();
 		lastPlaced = null;
 		unlockNextDeath.clear();
+		answered.clear();
 	}
 
 	/** Places another mod gives heads a lock time of their own, in minutes. */
@@ -287,6 +288,8 @@ public class DeadHeadManager {
 		final long deathTimeMs;
 		final boolean mobHead;
 		boolean unlocked;
+		/** An animal whose meat and leather want something sharp, by the setting on the day it died. */
+		boolean toCutUp;
 		/** How the body drawn from this head lies, or null for a head alone. */
 		Bodies.Lying lying;
 
@@ -397,24 +400,20 @@ public class DeadHeadManager {
 	 * loot is free for all in vanilla too) and it rots on a timer, which is what
 	 * keeps a mob farm from carpeting the world in skulls.
 	 *
-	 * If there is nowhere to put the head the drops just fall as usual: better
-	 * plain vanilla than swallowed loot.
+	 * @return false where there is nowhere to put the head, and the drops are the
+	 *         caller's to let fall: better plain vanilla than swallowed loot
 	 */
-	public static void handleMobDeath(LivingEntity mob, List<ItemStack> drops) {
-		if (drops.isEmpty()) return;
+	static boolean handleMobDeath(LivingEntity mob, List<ItemStack> drops, boolean toCutUp) {
 		// A mob was not wearing its loot in any particular slot.
 		List<Kept> items = new ArrayList<>(drops.size());
 		for (ItemStack stack : drops) items.add(Kept.loose(stack));
-		if (!(mob.level() instanceof ServerLevel level)) return;
+		if (!(mob.level() instanceof ServerLevel level)) return false;
 
 		BlockPos deathPos = mob.blockPosition();
 		// Below the world there is nothing to put a head on, and nobody should go to fetch it
 		BlockPos headPos = deathPos.getY() < level.getMinY() ? null : findHeadPosition(level, deathPos, true);
 
-		if (headPos == null) {
-			dropItems(level, deathPos, items);
-			return;
-		}
+		if (headPos == null) return false;
 
 		int rotation = Mth.floor((mob.getYRot() * 16.0F / 360.0F) + 0.5F) & 15;
 		BlockState headState = MobHeads.headBlockFor(mob.getType())
@@ -422,15 +421,18 @@ public class DeadHeadManager {
 			.setValue(SkullBlock.ROTATION, rotation);
 		level.setBlock(headPos, headState, Block.UPDATE_ALL);
 
-		entries.put(keyFor(level, headPos), new DeadHeadEntry(
+		DeadHeadEntry entry = new DeadHeadEntry(
 			null,
 			mob.getName().getString(),
 			items,
 			System.currentTimeMillis(),
 			true,
 			true
-		));
+		);
+		entry.toCutUp = toCutUp;
+		entries.put(keyFor(level, headPos), entry);
 		dirty = true;
+		return true;
 	}
 
 	/**
@@ -570,8 +572,38 @@ public class DeadHeadManager {
 
 		if (sentForIt && LostHeads.ask(serverPlayer, globalPos(key), entry)) return InteractionResult.SUCCESS;
 
+		if (entry.mobHead) answered.put(player.getUUID(), serverPlayer.level().getServer().getTickCount());
+		if (entry.toCutUp && Butchery.outOfReach(player, entry.items)) return takeUncut(serverPlayer, entry);
+
 		empty(serverPlayer, key, entry);
 		return InteractionResult.SUCCESS;
+	}
+
+	/** What comes off an animal without a blade, leaving the meat and leather in its head. */
+	private static InteractionResult takeUncut(ServerPlayer player, DeadHeadEntry entry) {
+		List<Kept> loose = entry.items.stream().filter(kept -> !Butchery.isCut(kept.stack())).toList();
+		Butchery.explain(player);
+		if (loose.isEmpty()) return InteractionResult.FAIL;
+
+		entry.items.removeAll(loose);
+		dirty = true;
+		for (Kept left : giveBack(player, loose, false)) player.drop(left.stack(), false, Prediction.SERVER_ONLY);
+		return InteractionResult.SUCCESS;
+	}
+
+	/** The server tick each player last clicked a mob's head. */
+	private static final Map<UUID, Integer> answered = new HashMap<>();
+
+	/**
+	 * A client takes a skull for a block with no answer of its own, and goes on to use what is in hand:
+	 * the knife that cut up a kill would be thrown by the same click.
+	 */
+	public static InteractionResult onUseItem(Player player, Level world, InteractionHand hand) {
+		if (!(player instanceof ServerPlayer serverPlayer) || hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
+		Integer at = answered.remove(player.getUUID());
+		if (at == null || serverPlayer.level().getServer().getTickCount() - at > 1) return InteractionResult.PASS;
+		serverPlayer.containerMenu.sendAllDataToRemote();
+		return InteractionResult.FAIL;
 	}
 
 	/** Everything in a head to the player emptying it, and the head gone. */
@@ -672,6 +704,11 @@ public class DeadHeadManager {
 
 		if (!entry.unlocked && !entry.isOwner(player)) {
 			player.sendSystemMessage(Component.literal("This head belongs to " + entry.ownerName));
+			return false;
+		}
+
+		if (entry.toCutUp && !player.hasInfiniteMaterials() && Butchery.outOfReach(player, entry.items)) {
+			Butchery.explain(player);
 			return false;
 		}
 
@@ -828,6 +865,7 @@ public class DeadHeadManager {
 				List<Kept> items = readItems(tag.getListOrEmpty("items"), ops);
 				DimPos key = new DimPos(dimension, pos);
 				DeadHeadEntry entry = new DeadHeadEntry(ownerUuid, ownerName, items, deathTime, mobHead, unlocked);
+				entry.toCutUp = tag.getBooleanOr("toCutUp", false);
 				entry.lying = Bodies.read(tag, ops);
 				entries.put(key, entry);
 				Bodies.show(key, entry);
@@ -906,6 +944,7 @@ public class DeadHeadManager {
 			tag.putLong("deathTime", entry.deathTimeMs);
 			tag.putBoolean("mobHead", entry.mobHead);
 			tag.putBoolean("unlocked", entry.unlocked);
+			if (entry.toCutUp) tag.putBoolean("toCutUp", true);
 
 			tag.put("items", writeItems(entry.items, ops));
 			if (entry.lying != null) Bodies.write(tag, entry.lying, ops);

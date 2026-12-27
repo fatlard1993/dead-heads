@@ -4,6 +4,9 @@
   ],
   "group": "Storage and crafting",
   "versions": {
+    "1.4.0": [
+      "A server can have meat and leather need something sharp: an animal you kill leaves a skull, and only a sword, an axe or a throwing knife gets them out of it."
+    ],
     "1.3.0": [
       "A server can have you leave your whole body where you fell, in your own skin, holding everything as a head does.",
       "A server can have players, or mobs, or both, fall limp when they die, for anyone with Pandorical to see."

@@ -12,6 +12,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.entity.boss.wither.WitherBoss;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.BoneMealItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -31,7 +32,7 @@ import net.minecraft.world.level.block.LevelEvent;
  */
 public final class MobHeads {
 	private static Entity capturing = null;
-	private static List<ItemStack> captured = null;
+	private static List<ItemEntity> captured = null;
 
 	/** Bonemeal charges beyond the first, one per this many items in the head. */
 	private static final int ITEMS_PER_EXTRA_CHARGE = 8;
@@ -40,7 +41,8 @@ public final class MobHeads {
 	private MobHeads() {}
 
 	/**
-	 * Only real mobs, only when a player got the kill, only when the rule is on.
+	 * Only real mobs, only when a player got the kill, only when the rule is on or
+	 * the kill has to be cut up (see {@link Butchery}).
 	 *
 	 * The player-kill gate is vanilla's own lastHurtByPlayerMemoryTime, the exact
 	 * flag dropAllDeathLoot uses to decide whether the loot table runs at all, so
@@ -56,7 +58,7 @@ public final class MobHeads {
 		if (!(entity instanceof Mob)) return false;
 		if (entity instanceof WitherBoss || entity instanceof EnderDragon) return false;
 		if (!(entity.level() instanceof ServerLevel level)) return false;
-		if (!DeadHeadsGameRules.mobHeadsEnabled(level)) return false;
+		if (!DeadHeadsGameRules.mobHeadsEnabled(level) && !Butchery.applies(entity)) return false;
 		return entity.getLastHurtByPlayerMemoryTime() > 0;
 	}
 
@@ -69,25 +71,39 @@ public final class MobHeads {
 		return capturing != null && capturing == entity;
 	}
 
-	public static void capture(ItemStack stack) {
-		if (captured != null && !stack.isEmpty()) captured.add(stack.copy());
+	public static void capture(ItemEntity drop) {
+		if (captured != null) captured.add(drop);
 	}
 
 	/**
 	 * Closes the capture window and hands anything collected to the manager. A
 	 * mob that dropped nothing at all leaves no head, which keeps mob farms of
 	 * empty-handed mobs from littering the world with empty skulls.
+	 *
+	 * With mob heads off, only the meat and leather of a kill that has to be cut
+	 * up goes in: a donkey's cargo and a horse's saddle must not rot with it.
+	 * Whatever goes in no head falls as it would have.
 	 */
 	public static void endCapture(LivingEntity entity) {
 		if (!isCapturing(entity)) return;
 
-		List<ItemStack> items = captured;
+		List<ItemEntity> drops = captured;
 		capturing = null;
 		captured = null;
 
-		if (items == null || items.isEmpty()) return;
+		if (drops == null || !(entity.level() instanceof ServerLevel level)) return;
 
-		DeadHeadManager.handleMobDeath(entity, items);
+		boolean cutUp = Butchery.applies(entity);
+		List<ItemEntity> kept = drops;
+		if (!DeadHeadsGameRules.mobHeadsEnabled(level)) {
+			kept = drops.stream().filter(drop -> cutUp && Butchery.isCut(drop.getItem())).toList();
+		}
+
+		boolean placed = !kept.isEmpty() && DeadHeadManager.handleMobDeath(entity,
+			kept.stream().map(drop -> drop.getItem().copy()).toList(), cutUp);
+		for (ItemEntity drop : drops) {
+			if (!placed || !kept.contains(drop)) level.addFreshEntity(drop);
+		}
 	}
 
 	/**

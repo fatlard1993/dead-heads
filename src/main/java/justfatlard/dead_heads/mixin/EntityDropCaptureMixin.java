@@ -18,7 +18,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * catching it here covers the loot table, custom death loot, and equipment
  * alike. It returns a detached ItemEntity rather than null: the stack never
  * enters the world, but callers that keep tinkering with the returned entity
- * find something to tinker with instead of an NPE.
+ * find something to tinker with instead of an NPE. A drop that turns out not to
+ * go in a head enters the world as this same entity.
  */
 @Mixin(Entity.class)
 public abstract class EntityDropCaptureMixin {
@@ -32,16 +33,17 @@ public abstract class EntityDropCaptureMixin {
 		Entity self = (Entity)(Object) this;
 
 		if (!MobHeads.isCapturing(self)) return;
-		if (stack.isEmpty()) return;
+		if (stack.isEmpty() || stack.isBroken()) return;
 
-		MobHeads.capture(stack);
-
-		cir.setReturnValue(new ItemEntity(
+		ItemEntity drop = new ItemEntity(
 			level,
 			self.getX() + offset.x,
 			self.getY() + offset.y,
 			self.getZ() + offset.z,
 			stack
-		));
+		);
+		drop.setDefaultPickUpDelay();
+		MobHeads.capture(drop);
+		cir.setReturnValue(drop);
 	}
 }

@@ -64,6 +64,18 @@ public final class BodyPictures implements FabricClientGameTest {
 				s.overworld().removeBlock(at, false);
 			});
 
+			server.runOnServer(s -> s.overworld().setBlockAndUpdate(at, Blocks.SKELETON_SKULL.defaultBlockState()
+				.setValue(net.minecraft.world.level.block.SkullBlock.ROTATION, 9)));
+			Pictures.carry(server, connection, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STICK));
+			Pictures.look(server, middle.add(0.3, 0.7, 2.2), middle.add(0, 0.25, 0));
+			context.waitTicks(100);
+			context.runOnClient(client -> client.gui.hud.toggle());
+			server.runOnServer(s -> Butchery.explain(connection.getServerPlayer()));
+			context.waitTicks(5);
+			take(context, "sharp-harvest");
+			context.runOnClient(client -> client.gui.hud.toggle());
+			server.runOnServer(s -> s.overworld().removeBlock(at, false));
+
 			Pictures.look(server, middle.add(0.4, 0.9, 3.4), middle.add(0.4, 0.5, 0));
 			context.waitTicks(20);
 			fall(context, server, at, EntityTypes.MANNEQUIN, "ragdoll");

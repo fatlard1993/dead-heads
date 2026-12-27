@@ -57,6 +57,7 @@ public class Main implements ModInitializer {
 		ServerTickEvents.END_SERVER_TICK.register(Footing::track);
 		UseBlockCallback.EVENT.register(DeadHeadManager::onUseBlock);
 		UseBlockCallback.EVENT.register(SentHome::onUseBlock);
+		UseItemCallback.EVENT.register(DeadHeadManager::onUseItem);
 		UseItemCallback.EVENT.register(SentHome::onUseItem);
 		PlayerBlockBreakEvents.BEFORE.register(DeadHeadManager::onBlockBreakBefore);
 		PlayerBlockBreakEvents.AFTER.register(DeadHeadManager::onBlockBreakAfter);
