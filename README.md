@@ -16,6 +16,8 @@ You also respawn holding a compass pointed at it, because knowing your things ar
 
 Optionally, mobs do the same: one killed by a player leaves its drops in a head at the spot it fell, and that head rots if nobody claims it.
 
+A server can also have the dead leave their whole body instead of a head, and have them fall limp instead of toppling over.
+
 ## The few things to know
 
 - **Right-click the head** to get your things back, each into the slot it came from. It empties and disappears.
@@ -31,6 +33,7 @@ Optionally, mobs do the same: one killed by a player leaves its drops in a head 
 - [Dead Reckoning](docs/dead-reckoning.md): the potion, the order of its jumps, where it lands you, and the chests that carry a bottle.
 - [Mob heads](docs/mob-heads.md): heads for mobs a player kills, and how they rot.
 - [Lost heads](docs/lost-heads.md): with Village Quests, a villager's map to a head nobody came back for, and sending it home.
+- [Whole bodies and limp falls](docs/bodies.md): a body in place of a head, and deaths that tumble instead of toppling, both for a server to turn on.
 - [Details worth knowing](docs/details.md): water, lava, the void, extra slots, unloaded chunks and restarts.
 - [Commands](docs/commands.md): `/deadheads tp` and `/deadheads where`, for ops, where they send a player, and the same trip for every player from TP Me Plz's menu.
 
@@ -38,7 +41,7 @@ Optionally, mobs do the same: one killed by a player leaves its drops in a head 
 
 ### Configuration
 
-With Pandorical installed, all four are on the Dead Heads page of the mod menu, for ops. The file is where they are kept, `config/dead-heads.properties`:
+With Pandorical installed, all seven are on the Dead Heads page of the mod menu, for ops. The file is where they are kept, `config/dead-heads.properties`:
 
 | Key | Default | |
 |---|---|---|
@@ -46,6 +49,9 @@ With Pandorical installed, all four are on the Dead Heads page of the mod menu, 
 | `lost_head_days` | 30 | Days a player's head lies unclaimed before a villager may send somebody else to it. 0 and they never do. Needs Village Quests |
 | `mob_heads_default` | false | Starting value of the game rule for new worlds |
 | `mob_head_decay_seconds` | 600 | How long an unclaimed mob head lasts. 0 keeps them forever |
+| `death_leaves` | head | What a dead player leaves: `head`, or `body` for a whole body lying where they fell |
+| `ragdoll` | false | A dying player falls limp, for players with Pandorical to see |
+| `mob_ragdoll` | false | The same for mobs |
 
 The decay timer is wall-clock, so mob heads age while the server is offline.
 
@@ -53,7 +59,7 @@ Mob heads are turned on per world with the game rule, or for new worlds with `mo
 
 ### Pandorical
 
-Dead Heads runs server-side, needs [Fabric API](https://modrinth.com/mod/fabric-api), and works on a vanilla client. [Pandorical](https://github.com/fatlard1993/pandorical) is optional, and used for two things: the settings page above, and telling the client that a right-click on a player head is the server's to answer. Without that the client predicts a block placement, the server opens the head instead, and the skull flickers in and out with the stack count briefly wrong. The extra inventory slots other mods add are Pandorical's too, so without it there are none to empty.
+Dead Heads runs server-side, needs [Fabric API](https://modrinth.com/mod/fabric-api), and works on a vanilla client. [Pandorical](https://github.com/fatlard1993/pandorical) is optional, and used for three things: the settings page above, drawing [limp falls](docs/bodies.md) and a body's own head, and telling the client that a right-click on a player head is the server's to answer. Without that the client predicts a block placement, the server opens the head instead, and the skull flickers in and out with the stack count briefly wrong. The extra inventory slots other mods add are Pandorical's too, so without it there are none to empty.
 
 Dead Reckoning is brewed by an ordinary datapack recipe into an ordinary potion carrying a colour, an effect, a name and a mark, rather than a new entry in the potion registry. To a player the two are the same bottle; the difference is that a registry entry would have to be on every client, and this mod's promise is that a vanilla client needs nothing.
 

@@ -6,7 +6,7 @@ Right-click the head. It empties and disappears.
 
 **Back where they were**, not into the first free square. The helmet goes on your head, the shield to your offhand, the pickaxe under the key it was under. Handed back as a heap (everything present, none of it anywhere), recovery would start with two minutes of putting your own kit on again.
 
-Only ever into a slot that is **empty**. If you died naked, ran back in borrowed armour and picked up your head, the borrowed set is not swapped out from under you; anything whose place is taken goes into the pack instead, the way it always did.
+Only ever into a slot that is **empty**. If you died naked, ran back in borrowed armour and picked up your head, the borrowed set is not swapped out from under you; anything whose place is taken goes into the pack instead, the way it always did. A shield is the usual one: the compass that led you back is in your offhand, unless [Map Plus Plus](https://github.com/fatlard1993/map-plus-plus) gives it a slot of its own.
 
 Where [Chest Utils](https://github.com/fatlard1993/chest-utils) is installed, your pack is sorted afterwards, with your hotbar lock honoured, because that mod holds your answer to what tidy means. Only when you collect **your own** head. Looting a stranger's skull does not rummage through your pack.
 

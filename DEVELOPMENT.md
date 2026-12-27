@@ -9,6 +9,8 @@ For what the mod is and how it plays, see [README.md](README.md).
 | `Main.java` | Entrypoint: config, game rule, commands, events and integrations wired up |
 | `DeadHeadManager.java` | Every tracked head: placing, opening, breaking, decay, persistence |
 | `DeathCompass.java` | Making a compass, giving it, and taking it back when it is spent |
+| `Bodies.java` | Whole bodies: whether one fits, and drawing it to whoever is sent the chunk. The head's block and record hold everything; no entity exists on the server |
+| `Falls.java` | Which deaths fall limp, and what the fall ends as |
 | `Kept.java` | One item and the slot it came out of |
 | `Soulbound.java` | The enchantment, and carrying what wears it across the respawn |
 | `DeadReckoning.java` | The potion: which head is next, and getting you there |
@@ -31,8 +33,11 @@ For what the mod is and how it plays, see [README.md](README.md).
 | `integration/LostHeadQuests.java` | The errand itself, on Village Quests |
 | `integration/HeadChoice.java` | Keep it or send it home, on Pandorical's dialog |
 | `integration/HeadPost.java` | The letter, through Village Mail |
+| `integration/PandoricalBodies.java` | The Pandorical half of `Falls` |
 | `integration/PandoricalSlots.java` | The Pandorical half of `ExtraSlots` |
 | `mixin/ServerPlayerDeathMixin.java` | Taking the inventory, slot indices and all, before vanilla scatters it; putting the soulbound back after |
+| `mixin/BodiesWithChunksMixin.java` | Bodies sent and taken back with their chunk |
+| `mixin/BodyClickMixin.java` | A click on a body, answered as a click on its head |
 | `mixin/DrinkMixin.java` | The last swallow of a potion |
 | `mixin/LivingEntityDeathLootMixin.java` | The window around a mob's death loot |
 | `mixin/EntityDropCaptureMixin.java` | Swallowing drops inside that window |

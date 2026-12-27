@@ -17,7 +17,10 @@
 			"justfatlard.dead_heads.OnLoanHeads",
 			"justfatlard.dead_heads.LostHeadErrands",
 			"justfatlard.dead_heads.LostHeadPictures",
-			"justfatlard.dead_heads.DragonDeaths"
+			"justfatlard.dead_heads.DragonDeaths",
+			"justfatlard.dead_heads.BodyRules",
+			"justfatlard.dead_heads.LimpFalls",
+			"justfatlard.dead_heads.BodyPictures"
 		]
 	},
 	"depends": {

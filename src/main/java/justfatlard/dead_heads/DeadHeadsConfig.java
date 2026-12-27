@@ -17,6 +17,9 @@ public class DeadHeadsConfig {
 	private static int lostHeadDays = 30;
 	private static boolean mobHeadsDefault = false;
 	private static int mobHeadDecaySeconds = 600;
+	private static boolean wholeBody = false;
+	private static boolean ragdoll = false;
+	private static boolean mobRagdoll = false;
 
 	private static final String DEFAULT_CONFIG = """
 			# Dead Heads Configuration
@@ -44,6 +47,17 @@ public class DeadHeadsConfig {
 			# ground around it gets a bonemeal growth instead.
 			# Set to 0 to keep mob heads forever.
 			mob_head_decay_seconds=600
+
+			# What a dead player leaves: head, or body for a whole body lying where
+			# they fell, in their skin. Both hold everything the same way.
+			death_leaves=head
+
+			# A dying player falls limp the way they were knocked, instead of the
+			# game's sideways topple. Seen by players with Pandorical.
+			ragdoll=false
+
+			# The same for mobs.
+			mob_ragdoll=false
 			""";
 
 	public static void load() {
@@ -65,6 +79,9 @@ public class DeadHeadsConfig {
 		lostHeadDays = getInt(props, "lost_head_days", lostHeadDays);
 		mobHeadsDefault = getBoolean(props, "mob_heads_default", mobHeadsDefault);
 		mobHeadDecaySeconds = getInt(props, "mob_head_decay_seconds", mobHeadDecaySeconds);
+		wholeBody = getWholeBody(props);
+		ragdoll = getBoolean(props, "ragdoll", ragdoll);
+		mobRagdoll = getBoolean(props, "mob_ragdoll", mobRagdoll);
 		LOGGER.info("[{}] Config loaded from {}", Main.MOD_ID, CONFIG_PATH);
 	}
 
@@ -78,6 +95,20 @@ public class DeadHeadsConfig {
 
 	public static long getMobHeadDecayMs() {
 		return mobHeadDecaySeconds * 1000L;
+	}
+
+	/** Whether a player's death leaves a whole body, and not a head alone. */
+	public static boolean wholeBody() { return wholeBody; }
+	public static boolean ragdoll() { return ragdoll; }
+	public static boolean mobRagdoll() { return mobRagdoll; }
+
+	private static boolean getWholeBody(Properties props) {
+		String value = props.getProperty("death_leaves", "head").trim();
+		if (value.equalsIgnoreCase("body")) return true;
+		if (!value.isEmpty() && !value.equalsIgnoreCase("head")) {
+			LOGGER.warn("[{}] Invalid value for 'death_leaves': '{}', using head", Main.MOD_ID, value);
+		}
+		return false;
 	}
 
 	private static int getInt(Properties props, String key, int defaultValue) {
@@ -144,6 +175,10 @@ public class DeadHeadsConfig {
 	public static void setMobHeadsDefault(boolean on) { mobHeadsDefault = on; store("mob_heads_default", String.valueOf(on)); }
 	public static void setMobHeadDecaySeconds(int seconds) { mobHeadDecaySeconds = seconds; store("mob_head_decay_seconds", String.valueOf(seconds)); }
 
+	public static void setWholeBody(boolean on) { wholeBody = on; store("death_leaves", on ? "body" : "head"); }
+	public static void setRagdoll(boolean on) { ragdoll = on; store("ragdoll", String.valueOf(on)); }
+	public static void setMobRagdoll(boolean on) { mobRagdoll = on; store("mob_ragdoll", String.valueOf(on)); }
+
 	/** The file's knobs in the mod menu, for ops. */
 	public static void menu() {
 		justfatlard.pandorical.api.PandoricalApi.commandHelp().describe("/deadheads", "For operators: where a player last died, and sending them back there");
@@ -163,6 +198,21 @@ public class DeadHeadsConfig {
 			.number("mobHeadDecay", "Mob head decay, seconds", 0, 3600, 60, 600)
 			.describe("How long an unclaimed mob head lasts before it rots into the ground around it; 0 keeps it")
 			.backedBy(player -> mobHeadDecaySeconds(), (player, v) -> setMobHeadDecaySeconds(v));
+		java.util.Map<String, String> leaves = new java.util.LinkedHashMap<>();
+		leaves.put("head", "Their head");
+		leaves.put("body", "Their whole body");
+		justfatlard.pandorical.api.PandoricalApi.settings().serverGroup(Main.MOD_ID, "Dead Heads")
+			.choice("deathLeaves", "A dead player leaves", leaves, "head")
+			.describe("A head, or a whole body lying where they fell, in their skin. Both hold everything the same way; ones already lying there stay as they are")
+			.backedBy(player -> wholeBody() ? "body" : "head", (player, v) -> setWholeBody(v.equals("body")));
+		justfatlard.pandorical.api.PandoricalApi.settings().serverGroup(Main.MOD_ID, "Dead Heads")
+			.toggle("ragdoll", "Players fall limp", false)
+			.describe("A dying player tumbles the way they were knocked, instead of toppling sideways. Seen by players with Pandorical")
+			.backedBy(player -> ragdoll(), (player, v) -> setRagdoll(v));
+		justfatlard.pandorical.api.PandoricalApi.settings().serverGroup(Main.MOD_ID, "Dead Heads")
+			.toggle("mobRagdoll", "Mobs fall limp", false)
+			.describe("The same for mobs. Seen by players with Pandorical")
+			.backedBy(player -> mobRagdoll(), (player, v) -> setMobRagdoll(v));
 	}
 
 }

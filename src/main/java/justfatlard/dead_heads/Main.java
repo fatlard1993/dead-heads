@@ -1,6 +1,7 @@
 package justfatlard.dead_heads;
 
 import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.Event;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
@@ -51,6 +52,7 @@ public class Main implements ModInitializer {
 			DeadReckoning.forgetAll();
 			DeadHeadManager.forgetPlayers();
 		});
+		ServerLivingEntityEvents.AFTER_DEATH.register(Falls::onDeath);
 		ServerTickEvents.END_SERVER_TICK.register(DeadHeadManager::tick);
 		ServerTickEvents.END_SERVER_TICK.register(Footing::track);
 		UseBlockCallback.EVENT.register(DeadHeadManager::onUseBlock);
@@ -64,7 +66,9 @@ public class Main implements ModInitializer {
 			if (alive) return;
 			Soulbound.restore(oldPlayer, newPlayer);
 			DeadHeadManager.onRespawn(newPlayer);
+			Bodies.respawned(newPlayer);
 		});
+		ServerPlayerEvents.LEAVE.register(Bodies::left);
 
 		LOGGER.info("Dead Heads loaded");
 	}

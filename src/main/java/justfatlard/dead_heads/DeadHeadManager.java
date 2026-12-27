@@ -75,6 +75,18 @@ public class DeadHeadManager {
 	/** Players whose next head is nobody's in particular: a potion took them there. */
 	private static final Set<UUID> unlockNextDeath = ConcurrentHashMap.newKeySet();
 
+	private record Placed(UUID player, DimPos head) {}
+
+	/** The head the death going on now has left, for the fall that ends on it. */
+	private static Placed lastPlaced;
+
+	/** The head this player's death has just left, or null; asked once a death. */
+	static DimPos takeLastPlaced(ServerPlayer player) {
+		Placed placed = lastPlaced;
+		lastPlaced = null;
+		return placed != null && placed.player().equals(player.getUUID()) ? placed.head() : null;
+	}
+
 	public static void unlockNextDeath(UUID player) {
 		unlockNextDeath.add(player);
 	}
@@ -85,6 +97,7 @@ public class DeadHeadManager {
 	 */
 	public static void forgetPlayers() {
 		pendingCompasses.clear();
+		lastPlaced = null;
 		unlockNextDeath.clear();
 	}
 
@@ -122,6 +135,7 @@ public class DeadHeadManager {
 	 * kept for whichever head comes next.
 	 */
 	public static void deathWithoutHead(ServerPlayer player) {
+		lastPlaced = null;
 		DeadReckoning.forget(player.getUUID());
 		unlockNextDeath.remove(player.getUUID());
 	}
@@ -273,6 +287,8 @@ public class DeadHeadManager {
 		final long deathTimeMs;
 		final boolean mobHead;
 		boolean unlocked;
+		/** How the body drawn from this head lies, or null for a head alone. */
+		Bodies.Lying lying;
 
 		DeadHeadEntry(UUID ownerUuid, String ownerName, List<Kept> items, long deathTimeMs, boolean mobHead, boolean unlocked) {
 			this.ownerUuid = ownerUuid;
@@ -294,6 +310,7 @@ public class DeadHeadManager {
 	 *                  buried with the thing it points at is no pointer at all
 	 */
 	public static void handleDeath(ServerPlayer player, List<Kept> items, List<ItemStack> compasses) {
+		lastPlaced = null;
 		for (ItemStack compass : compasses) hold(player, compass);
 		DeadReckoning.forget(player.getUUID());
 		boolean unlocked = unlockNextDeath.remove(player.getUUID());
@@ -330,12 +347,14 @@ public class DeadHeadManager {
 			return;
 		}
 
-		int rotation = Mth.floor((player.getYRot() * 16.0F / 360.0F) + 0.5F) & 15;
+		Footing.floorUnder(level, headPos);
+		Bodies.Lying lying = DeadHeadsConfig.wholeBody() ? Bodies.lying(player, level, headPos) : null;
+		int rotation = lying != null ? Bodies.skullRotation(lying.feet())
+			: Mth.floor((player.getYRot() * 16.0F / 360.0F) + 0.5F) & 15;
 		if (lockDurationMs(level, headPos) <= 0) unlocked = true;
 		// A head that starts unlocked starts as what an unlocked head turns into.
 		Block headBlock = unlocked ? Blocks.SKELETON_SKULL : Blocks.PLAYER_HEAD;
 		BlockState headState = headBlock.defaultBlockState().setValue(SkullBlock.ROTATION, rotation);
-		Footing.floorUnder(level, headPos);
 		level.setBlock(headPos, headState, Block.UPDATE_ALL);
 
 		if (!unlocked && level.getBlockEntity(headPos) instanceof SkullBlockEntity skull) {
@@ -348,14 +367,19 @@ public class DeadHeadManager {
 		hold(player, DeathCompass.forHead(level.dimension(), headPos));
 		DeathCompass.trace(player, "died, head placed and compass held for " + headPos.toShortString());
 
-		entries.put(keyFor(level, headPos), new DeadHeadEntry(
+		DimPos key = keyFor(level, headPos);
+		DeadHeadEntry entry = new DeadHeadEntry(
 			player.getUUID(),
 			player.getGameProfile().name(),
 			items,
 			System.currentTimeMillis(),
 			false,
 			unlocked
-		));
+		);
+		entry.lying = lying;
+		entries.put(key, entry);
+		Bodies.show(key, entry);
+		lastPlaced = new Placed(player.getUUID(), key);
 		dirty = true;
 
 		String at = headPos.getX() + ", " + headPos.getY() + ", " + headPos.getZ();
@@ -576,6 +600,7 @@ public class DeadHeadManager {
 	private static void remove(ServerPlayer serverPlayer, DimPos key) {
 		serverPlayer.level().removeBlock(key.pos(), false);
 		entries.remove(key);
+		Bodies.gone(key);
 		dirty = true;
 
 		// The head is gone, so the compass that pointed at it is spent. Only this player's, and
@@ -658,6 +683,7 @@ public class DeadHeadManager {
 
 		DeadHeadEntry entry = entries.remove(keyFor(world, pos));
 		if (entry == null) return;
+		Bodies.gone(keyFor(world, pos));
 		if (player instanceof ServerPlayer finder) {
 			LostHeads.found(finder, GlobalPos.of(world.dimension(), pos), entry.deathTimeMs, LostHeads.Ending.KEPT);
 		}
@@ -705,6 +731,7 @@ public class DeadHeadManager {
 			if (!isSkull) {
 				dropItems(level, dimPos.pos(), entry.items);
 				iter.remove();
+				Bodies.gone(dimPos);
 				dirty = true;
 				continue;
 			}
@@ -727,6 +754,7 @@ public class DeadHeadManager {
 				entry.unlocked = true;
 				int rotation = state.getValue(SkullBlock.ROTATION);
 				level.setBlock(dimPos.pos(), Blocks.SKELETON_SKULL.defaultBlockState().setValue(SkullBlock.ROTATION, rotation), Block.UPDATE_ALL);
+				Bodies.show(dimPos, entry);
 				dirty = true;
 
 				ServerPlayer owner = server.getPlayerList().getPlayer(entry.ownerUuid);
@@ -749,6 +777,7 @@ public class DeadHeadManager {
 	}
 
 	public static void onServerStarted(MinecraftServer server) {
+		Bodies.begin(server);
 		load(server);
 	}
 
@@ -759,6 +788,7 @@ public class DeadHeadManager {
 		}
 		writing.join();
 		entries.clear();
+		Bodies.clear();
 		SentHome.clear();
 		LostHeads.clear();
 	}
@@ -796,7 +826,11 @@ public class DeadHeadManager {
 				boolean unlocked = tag.getBooleanOr("unlocked", false);
 
 				List<Kept> items = readItems(tag.getListOrEmpty("items"), ops);
-				entries.put(new DimPos(dimension, pos), new DeadHeadEntry(ownerUuid, ownerName, items, deathTime, mobHead, unlocked));
+				DimPos key = new DimPos(dimension, pos);
+				DeadHeadEntry entry = new DeadHeadEntry(ownerUuid, ownerName, items, deathTime, mobHead, unlocked);
+				entry.lying = Bodies.read(tag, ops);
+				entries.put(key, entry);
+				Bodies.show(key, entry);
 			}
 
 			SentHome.read(root.getListOrEmpty("sentHome"), ops);
@@ -833,7 +867,11 @@ public class DeadHeadManager {
 
 	private static int forget(java.util.function.Predicate<DimPos> which) {
 		int before = entries.size();
-		entries.keySet().removeIf(which);
+		entries.keySet().removeIf(head -> {
+			if (!which.test(head)) return false;
+			Bodies.gone(head);
+			return true;
+		});
 		int gone = before - entries.size();
 		if (gone > 0) {
 			// Marked so the next save writes the smaller file; a head nobody can reach is only
@@ -870,6 +908,7 @@ public class DeadHeadManager {
 			tag.putBoolean("unlocked", entry.unlocked);
 
 			tag.put("items", writeItems(entry.items, ops));
+			if (entry.lying != null) Bodies.write(tag, entry.lying, ops);
 
 			list.add(tag);
 		}
