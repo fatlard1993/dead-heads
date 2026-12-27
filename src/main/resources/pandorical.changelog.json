@@ -4,6 +4,9 @@
   ],
   "group": "Storage and crafting",
   "versions": {
+    "1.2.21": [
+      "Going back to a head over a lava sea lands you at the head, on a block of obsidian, and never on top of the nether's roof."
+    ],
     "1.2.20": [
       "Telling a villager about a lost head no longer asks for their map, and they thank you in plain words."
     ],
