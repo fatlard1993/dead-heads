@@ -36,7 +36,8 @@ public final class Footing {
 		for (ServerPlayer player : server.getPlayerList().getPlayers()) {
 			if (!player.onGround() || player.isSpectator() || !player.isAlive()) continue;
 			BlockPos on = player.getOnPos();
-			if (!solid(player.level(), on)) continue;
+			// Asking for a block of land still being made holds the server until it is.
+			if (player.level().getChunkSource().getChunkNow(on.getX() >> 4, on.getZ() >> 4) == null || !solid(player.level(), on)) continue;
 			lastGround.put(player.getUUID(), GlobalPos.of(player.level().dimension(), on.above()));
 		}
 	}
