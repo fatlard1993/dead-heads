@@ -71,7 +71,12 @@ public final class Bodies {
 	 * @param profile the player as they looked, their skin with it
 	 * @param hidden  the layers of the skin they had switched off
 	 */
-	record Lying(Direction feet, ResolvableProfile profile, List<PlayerModelPart> hidden, HumanoidArm arm) {}
+	record Lying(Direction feet, ResolvableProfile profile, List<PlayerModelPart> hidden, HumanoidArm arm) {
+		/** The same body, its feet this way: the ground it lies on has been turned. */
+		Lying turnedTo(Direction feet) {
+			return new Lying(feet, profile, hidden, arm);
+		}
+	}
 
 	/** From the head's middle to the soles, for a player's figure and for the longer skeleton's. */
 	private static final double PLAYER_LENGTH = 1.54, BONES_LENGTH = 1.65;

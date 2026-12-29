@@ -69,6 +69,24 @@ public class DeadHeadManager {
 
 	record DimPos(String dimension, BlockPos pos) {}
 
+	/** Heads a ship has taken up, by the id she carries for each: what they hold stays here. */
+	private static final Map<UUID, Aboard> aboard = new HashMap<>();
+
+	private static final class Aboard {
+		final DeadHeadEntry entry;
+		/** Which way the head faced as it was taken up, so a body can be turned as she was. */
+		final int rotation;
+		DimPos at;
+		/** Read from the save, and nothing has said yet that the ship really has it. */
+		boolean unsure;
+
+		Aboard(DeadHeadEntry entry, DimPos at, int rotation) {
+			this.entry = entry;
+			this.at = at;
+			this.rotation = rotation;
+		}
+	}
+
 	/** Compasses waiting on a player, held from death until respawn. */
 	private static final Map<UUID, List<ItemStack>> pendingCompasses = new ConcurrentHashMap<>();
 
@@ -154,6 +172,7 @@ public class DeadHeadManager {
 		own.sort(Comparator.comparingLong((Map.Entry<DimPos, DeadHeadEntry> entry) -> entry.getValue().deathTimeMs).reversed());
 		List<GlobalPos> heads = new ArrayList<>(own.size());
 		for (Map.Entry<DimPos, DeadHeadEntry> entry : own) heads.add(globalPos(entry.getKey()));
+		for (Aboard one : aboard.values()) if (player.equals(one.entry.ownerUuid)) heads.add(globalPos(one.at));
 		return heads;
 	}
 
@@ -224,8 +243,11 @@ public class DeadHeadManager {
 
 	/** Whether that death's own head is still there, and not another's that has since taken its place. */
 	public static boolean isStanding(GlobalPos head, long deathTimeMs) {
-		DeadHeadEntry entry = entries.get(keyFor(head));
-		return entry != null && entry.deathTimeMs == deathTimeMs;
+		GlobalPos now = whereNow(head);
+		if (now == null) return false;
+		DeadHeadEntry entry = entries.get(keyFor(now));
+		// None there: it is at sea, and was found by where it was taken up.
+		return entry == null || entry.deathTimeMs == deathTimeMs;
 	}
 
 	public static void markDirty() {
@@ -277,7 +299,31 @@ public class DeadHeadManager {
 	 * away.
 	 */
 	public static boolean hasHead(GlobalPos target) {
-		return entries.containsKey(keyFor(target));
+		return whereNow(target) != null;
+	}
+
+	/** Where the head that stood here is now: here, or wherever a ship has taken it since. Null if it is gone. */
+	static GlobalPos whereNow(GlobalPos head) {
+		DimPos key = keyFor(head);
+		return entries.containsKey(key) ? head : carried(key);
+	}
+
+	/** Where the head a ship took from here is now, whoever's stands here since. Null if it is gone. */
+	static GlobalPos whereCarried(GlobalPos mooring) {
+		DimPos key = keyFor(mooring);
+		GlobalPos now = carried(key);
+		return now == null && entries.containsKey(key) ? mooring : now;
+	}
+
+	private static GlobalPos carried(DimPos from) {
+		for (Aboard one : aboard.values()) if (one.entry.left.contains(from)) return globalPos(one.at);
+		for (Map.Entry<DimPos, DeadHeadEntry> one : entries.entrySet()) if (one.getValue().left.contains(from)) return globalPos(one.getKey());
+		return null;
+	}
+
+	/** Whether a head stands here, rather than sailing past. */
+	static boolean stands(GlobalPos at) {
+		return entries.containsKey(keyFor(at));
 	}
 
 	static class DeadHeadEntry {
@@ -290,6 +336,8 @@ public class DeadHeadManager {
 		boolean unlocked;
 		/** An animal whose meat and leather want something sharp, by the setting on the day it died. */
 		boolean toCutUp;
+		/** Everywhere a ship has taken it up from: what a compass made or left since may still point at. */
+		final Set<DimPos> left = new java.util.LinkedHashSet<>();
 		/** How the body drawn from this head lies, or null for a head alone. */
 		Bodies.Lying lying;
 
@@ -745,6 +793,8 @@ public class DeadHeadManager {
 			DeathCompass.settle(player);
 		}
 
+		ashoreAfterAll(server);
+
 		long now = System.currentTimeMillis();
 		long decayDuration = DeadHeadsConfig.getMobHeadDecayMs();
 
@@ -813,6 +863,80 @@ public class DeadHeadManager {
 		}
 	}
 
+	/**
+	 * A crash can keep this mod's word that a head sailed and lose the world's, leaving the head
+	 * standing where it was with nothing in it. Looked at once for each head read back as aboard,
+	 * when the ground it was taken up from is there to look at.
+	 */
+	private static void ashoreAfterAll(MinecraftServer server) {
+		aboard.entrySet().removeIf(one -> {
+			Aboard head = one.getValue();
+			if (!head.unsure || head.entry.left.isEmpty()) return false;
+			DimPos last = null;
+			for (DimPos from : head.entry.left) last = from;
+			ServerLevel level = server.getLevel(globalPos(last).dimension());
+			if (level == null || !level.hasChunkAt(last.pos())) return false;
+			head.unsure = false;
+			if (entries.containsKey(last) || !(level.getBlockState(last.pos()).getBlock() instanceof SkullBlock)) return false;
+			head.entry.left.remove(last);
+			entries.put(last, head.entry);
+			Bodies.show(last, head.entry);
+			dirty = true;
+			return true;
+		});
+	}
+
+	/** Take up the head standing here, holding on to what is in it: the id to set it down by, or null if none is ours. */
+	static UUID takeUp(ServerLevel level, BlockPos pos) {
+		DimPos key = keyFor(level, pos);
+		DeadHeadEntry entry = entries.remove(key);
+		if (entry == null) return null;
+		Bodies.gone(key);
+		entry.left.remove(key);
+		entry.left.add(key);
+		UUID id = UUID.randomUUID();
+		aboard.put(id, new Aboard(entry, key, rotationAt(level, pos)));
+		dirty = true;
+		return id;
+	}
+
+	static void setDown(ServerLevel level, BlockPos pos, UUID id) {
+		Aboard head = aboard.remove(id);
+		if (head == null) return;
+		DimPos key = keyFor(level, pos);
+		DeadHeadEntry entry = head.entry;
+		entry.left.remove(key);
+		if (entry.lying != null) {
+			int quarters = Math.floorMod(Math.round((rotationAt(level, pos) - head.rotation) / 4.0F), 4);
+			net.minecraft.core.Direction feet = entry.lying.feet();
+			for (int turn = 0; turn < quarters; turn++) feet = feet.getClockWise();
+			entry.lying = entry.lying.turnedTo(feet);
+		}
+		entries.put(key, entry);
+		Bodies.show(key, entry);
+		dirty = true;
+	}
+
+	static void carriedTo(ServerLevel level, BlockPos pos, UUID id) {
+		Aboard head = aboard.get(id);
+		if (head == null) return;
+		head.unsure = false;
+		head.at = keyFor(level, pos);
+	}
+
+	/** No room for the head where she has docked: what it holds is dropped there. */
+	static void spill(ServerLevel level, BlockPos pos, UUID id) {
+		Aboard head = aboard.remove(id);
+		if (head == null) return;
+		dropItems(level, pos, head.entry.items);
+		dirty = true;
+	}
+
+	private static int rotationAt(ServerLevel level, BlockPos pos) {
+		BlockState state = level.getBlockState(pos);
+		return state.hasProperty(SkullBlock.ROTATION) ? state.getValue(SkullBlock.ROTATION) : 0;
+	}
+
 	public static void onServerStarted(MinecraftServer server) {
 		Bodies.begin(server);
 		load(server);
@@ -825,6 +949,7 @@ public class DeadHeadManager {
 		}
 		writing.join();
 		entries.clear();
+		aboard.clear();
 		Bodies.clear();
 		SentHome.clear();
 		LostHeads.clear();
@@ -851,24 +976,20 @@ public class DeadHeadManager {
 			entries.clear();
 			for (int i = 0; i < list.size(); i++) {
 				if (!(list.get(i) instanceof CompoundTag tag)) continue;
-
-				String dimension = tag.getStringOr("dimension", "");
-				BlockPos pos = new BlockPos(tag.getIntOr("x", 0), tag.getIntOr("y", 0), tag.getIntOr("z", 0));
-				boolean mobHead = tag.getBooleanOr("mobHead", false);
-				UUID ownerUuid = mobHead
-					? null
-					: new UUID(tag.getLongOr("uuidMost", 0L), tag.getLongOr("uuidLeast", 0L));
-				String ownerName = tag.getStringOr("ownerName", "");
-				long deathTime = tag.getLongOr("deathTime", 0L);
-				boolean unlocked = tag.getBooleanOr("unlocked", false);
-
-				List<Kept> items = readItems(tag.getListOrEmpty("items"), ops);
-				DimPos key = new DimPos(dimension, pos);
-				DeadHeadEntry entry = new DeadHeadEntry(ownerUuid, ownerName, items, deathTime, mobHead, unlocked);
-				entry.toCutUp = tag.getBooleanOr("toCutUp", false);
-				entry.lying = Bodies.read(tag, ops);
+				DimPos key = readPlace(tag);
+				DeadHeadEntry entry = readEntry(tag, ops);
 				entries.put(key, entry);
 				Bodies.show(key, entry);
+			}
+			aboard.clear();
+			ListTag sailing = root.getListOrEmpty("aboard");
+			for (int i = 0; i < sailing.size(); i++) {
+				if (!(sailing.get(i) instanceof CompoundTag tag)) continue;
+				UUID id = tag.read("aboardAs", net.minecraft.core.UUIDUtil.CODEC).orElse(null);
+				if (id == null) continue;
+				Aboard head = new Aboard(readEntry(tag, ops), readPlace(tag), tag.getIntOr("facing", 0));
+				head.unsure = true;
+				aboard.put(id, head);
 			}
 
 			SentHome.read(root.getListOrEmpty("sentHome"), ops);
@@ -927,32 +1048,17 @@ public class DeadHeadManager {
 		CompoundTag root = new CompoundTag();
 		ListTag list = new ListTag();
 
-		for (Map.Entry<DimPos, DeadHeadEntry> mapEntry : entries.entrySet()) {
-			DimPos dimPos = mapEntry.getKey();
-			DeadHeadEntry entry = mapEntry.getValue();
-
-			CompoundTag tag = new CompoundTag();
-			tag.putString("dimension", dimPos.dimension());
-			tag.putInt("x", dimPos.pos().getX());
-			tag.putInt("y", dimPos.pos().getY());
-			tag.putInt("z", dimPos.pos().getZ());
-			if (entry.ownerUuid != null) {
-				tag.putLong("uuidMost", entry.ownerUuid.getMostSignificantBits());
-				tag.putLong("uuidLeast", entry.ownerUuid.getLeastSignificantBits());
-			}
-			tag.putString("ownerName", entry.ownerName);
-			tag.putLong("deathTime", entry.deathTimeMs);
-			tag.putBoolean("mobHead", entry.mobHead);
-			tag.putBoolean("unlocked", entry.unlocked);
-			if (entry.toCutUp) tag.putBoolean("toCutUp", true);
-
-			tag.put("items", writeItems(entry.items, ops));
-			if (entry.lying != null) Bodies.write(tag, entry.lying, ops);
-
-			list.add(tag);
+		for (Map.Entry<DimPos, DeadHeadEntry> one : entries.entrySet()) list.add(writeEntry(one.getKey(), one.getValue(), ops));
+		ListTag sailing = new ListTag();
+		for (Map.Entry<UUID, Aboard> one : aboard.entrySet()) {
+			CompoundTag tag = writeEntry(one.getValue().at, one.getValue().entry, ops);
+			tag.store("aboardAs", net.minecraft.core.UUIDUtil.CODEC, one.getKey());
+			tag.putInt("facing", one.getValue().rotation);
+			sailing.add(tag);
 		}
 
 		root.put("entries", list);
+		root.put("aboard", sailing);
 		root.put("sentHome", SentHome.write(ops));
 		root.put("searches", LostHeads.write());
 
@@ -961,6 +1067,55 @@ public class DeadHeadManager {
 		writing = writing.thenRunAsync(() -> {
 			if (!write(root, path)) server.execute(() -> dirty = true);
 		}, Util.ioPool());
+	}
+
+	private static CompoundTag writeEntry(DimPos at, DeadHeadEntry entry, RegistryOps<Tag> ops) {
+		CompoundTag tag = writePlace(at);
+		if (entry.ownerUuid != null) {
+			tag.putLong("uuidMost", entry.ownerUuid.getMostSignificantBits());
+			tag.putLong("uuidLeast", entry.ownerUuid.getLeastSignificantBits());
+		}
+		tag.putString("ownerName", entry.ownerName);
+		tag.putLong("deathTime", entry.deathTimeMs);
+		tag.putBoolean("mobHead", entry.mobHead);
+		tag.putBoolean("unlocked", entry.unlocked);
+		if (entry.toCutUp) tag.putBoolean("toCutUp", true);
+
+		tag.put("items", writeItems(entry.items, ops));
+		if (entry.lying != null) Bodies.write(tag, entry.lying, ops);
+		if (!entry.left.isEmpty()) {
+			ListTag left = new ListTag();
+			for (DimPos from : entry.left) left.add(writePlace(from));
+			tag.put("left", left);
+		}
+		return tag;
+	}
+
+	private static DeadHeadEntry readEntry(CompoundTag tag, RegistryOps<Tag> ops) {
+		boolean mobHead = tag.getBooleanOr("mobHead", false);
+		UUID ownerUuid = mobHead
+			? null
+			: new UUID(tag.getLongOr("uuidMost", 0L), tag.getLongOr("uuidLeast", 0L));
+		DeadHeadEntry entry = new DeadHeadEntry(ownerUuid, tag.getStringOr("ownerName", ""), readItems(tag.getListOrEmpty("items"), ops),
+			tag.getLongOr("deathTime", 0L), mobHead, tag.getBooleanOr("unlocked", false));
+		entry.toCutUp = tag.getBooleanOr("toCutUp", false);
+		entry.lying = Bodies.read(tag, ops);
+		ListTag left = tag.getListOrEmpty("left");
+		for (int i = 0; i < left.size(); i++) if (left.get(i) instanceof CompoundTag from) entry.left.add(readPlace(from));
+		return entry;
+	}
+
+	private static CompoundTag writePlace(DimPos at) {
+		CompoundTag tag = new CompoundTag();
+		tag.putString("dimension", at.dimension());
+		tag.putInt("x", at.pos().getX());
+		tag.putInt("y", at.pos().getY());
+		tag.putInt("z", at.pos().getZ());
+		return tag;
+	}
+
+	private static DimPos readPlace(CompoundTag tag) {
+		return new DimPos(tag.getStringOr("dimension", ""), new BlockPos(tag.getIntOr("x", 0), tag.getIntOr("y", 0), tag.getIntOr("z", 0)));
 	}
 
 	static ListTag writeItems(List<Kept> items, RegistryOps<Tag> ops) {

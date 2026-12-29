@@ -47,6 +47,9 @@ public final class DeathCompass {
 	 */
 	private static final String TETHER_KEY = "dead_heads_tethered";
 
+	/** While its head is at sea, the mooring the head left from: where it points moves on with every second. */
+	private static final String MOORING_KEY = "dead_heads_mooring";
+
 	/** Pointed at a head, and spent when that head stops existing. */
 	public static ItemStack forHead(ResourceKey<Level> dimension, BlockPos headPos) {
 		return make(dimension, headPos, true);
@@ -194,6 +197,11 @@ public final class DeathCompass {
 		int arrived = 0;
 
 		if (COMPASS_SLOT) {
+			ItemStack astray = justfatlard.dead_heads.integration.CompassSlot.take(player, DeathCompass::astray);
+			if (!astray.isEmpty()) {
+				follow(astray);
+				justfatlard.dead_heads.integration.CompassSlot.offer(player, astray);
+			}
 			ItemStack taken = justfatlard.dead_heads.integration.CompassSlot.take(
 				player, stack -> spent(player, stack));
 			if (!taken.isEmpty()) {
@@ -205,6 +213,7 @@ public final class DeathCompass {
 		Inventory inventory = player.getInventory();
 		for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
 			ItemStack stack = inventory.getItem(slot);
+			follow(stack);
 			if (!spent(player, stack)) continue;
 
 			if (tethered(stack)) done++; else arrived++;
@@ -226,6 +235,37 @@ public final class DeathCompass {
 		}
 	}
 
+	/** Where the head this one is tethered to is now. Null if it is gone. */
+	private static GlobalPos head(ItemStack stack) {
+		LodestoneTracker tracker = stack.get(DataComponents.LODESTONE_TRACKER);
+		if (tracker == null || tracker.target().isEmpty()) return null;
+		GlobalPos mooring = mooring(stack);
+		return mooring == null ? DeadHeadManager.whereNow(tracker.target().get()) : DeadHeadManager.whereCarried(mooring);
+	}
+
+	private static GlobalPos mooring(ItemStack stack) {
+		CustomData data = stack.get(DataComponents.CUSTOM_DATA);
+		return data == null ? null : data.copyTag().read(MOORING_KEY, GlobalPos.CODEC).orElse(null);
+	}
+
+	/** Whether this compass has to be pointed again, its head having been carried by a ship. */
+	private static boolean astray(ItemStack stack) {
+		if (!isDeathCompass(stack) || !tethered(stack)) return false;
+		GlobalPos now = head(stack);
+		if (now == null) return false;
+		return !now.equals(stack.get(DataComponents.LODESTONE_TRACKER).target().get()) || mooring(stack) != null && DeadHeadManager.stands(now);
+	}
+
+	private static void follow(ItemStack stack) {
+		if (!astray(stack)) return;
+		GlobalPos now = head(stack), left = stack.get(DataComponents.LODESTONE_TRACKER).target().get();
+		CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> {
+			if (DeadHeadManager.stands(now)) tag.remove(MOORING_KEY);
+			else if (!tag.contains(MOORING_KEY)) tag.store(MOORING_KEY, GlobalPos.CODEC, left);
+		});
+		stack.set(DataComponents.LODESTONE_TRACKER, new LodestoneTracker(Optional.of(now), false));
+	}
+
 	/** Whether this compass of ours has nothing left to point at. */
 	private static boolean spent(ServerPlayer player, ItemStack stack) {
 		if (!isDeathCompass(stack)) return false;
@@ -234,7 +274,7 @@ public final class DeathCompass {
 		if (tracker == null || tracker.target().isEmpty()) return false;
 		GlobalPos target = tracker.target().get();
 
-		if (tethered(stack)) return !DeadHeadManager.hasHead(target);
+		if (tethered(stack)) return head(stack) == null;
 
 		return arrived(player, target);
 	}

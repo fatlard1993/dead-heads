@@ -19,3 +19,5 @@ Another mod can give a place a lock time of its own, and [PvP Dimensions](https:
 After that it unlocks for anyone, and visibly: it turns into a skeleton skull, and you are told it has. Somebody who empties a head that is not theirs also gets a player head bearing the owner's face, which is the only consolation this mod offers and about the right amount.
 
 Breaking a locked head is refused, and an explosion leaves it standing. Breaking an unlocked one pops its contents out as ordinary drops rather than losing them, and so does anything else that removes the block.
+
+A head aboard a [Big Boats](https://github.com/fatlard1993/big-boats) 1.8.5 ship sails with everything in it, and its compass follows it to wherever she docks.
