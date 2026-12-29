@@ -184,7 +184,7 @@ public final class HeadAboardShip implements FabricClientGameTest {
 			ServerPlayer player = world.getConnection().getServerPlayer();
 			check(spilled(s) == 0, "the head spilled what it held when she cast off");
 			check(DeadHeadManager.headsOf(player.getUUID()).size() == 1, "at sea there is no head of theirs any more");
-			check(DeathCompass.isDeathCompass(player.getItemBySlot(EquipmentSlot.OFFHAND)), "the compass was spent while she sailed");
+			check(DeathCompass.isDeathCompass(compass(player)), "the compass was spent while she sailed");
 			savedAndReadBack(s);
 			ship(s).getPassengers().forEach(Entity::stopRiding);
 		});
@@ -200,7 +200,7 @@ public final class HeadAboardShip implements FabricClientGameTest {
 		castOff(world, 0, 0);
 		context.waitTicks(40);
 		server.runOnServer(s -> {
-			check(DeathCompass.isDeathCompass(world.getConnection().getServerPlayer().getItemBySlot(EquipmentSlot.OFFHAND)), "the compass was spent before the head was lost");
+			check(DeathCompass.isDeathCompass(compass(world.getConnection().getServerPlayer())), "the compass was spent before the head was lost");
 			Entity ship = ship(s);
 			try {
 				List<?> blocks = (List<?>) ship.getClass().getMethod("getBlocks").invoke(ship);
@@ -220,7 +220,7 @@ public final class HeadAboardShip implements FabricClientGameTest {
 		server.runOnServer(s -> {
 			ServerPlayer player = world.getConnection().getServerPlayer();
 			check(DeadHeadManager.headsOf(player.getUUID()).isEmpty(), "a head lost at sea is still counted: " + DeadHeadManager.headsOf(player.getUUID()));
-			check(!DeathCompass.isDeathCompass(player.getItemBySlot(EquipmentSlot.OFFHAND)), "the compass still points at a head lost at sea");
+			check(!DeathCompass.isDeathCompass(compass(player)), "the compass still points at a head lost at sea");
 		});
 	}
 
@@ -231,12 +231,18 @@ public final class HeadAboardShip implements FabricClientGameTest {
 			check(s.getLevel(Level.END).getBlockState(head).getBlock() instanceof SkullBlock, when + ": no head stands at " + head);
 			check(DeadHeadManager.headsOf(player.getUUID()).equals(List.of(want)), when + ": their heads are " + DeadHeadManager.headsOf(player.getUUID()) + ", not " + want);
 			check(spilled(s) == 0, when + ": something was spilled");
-			ItemStack compass = player.getItemBySlot(EquipmentSlot.OFFHAND);
+			ItemStack compass = compass(player);
 			check(DeathCompass.isDeathCompass(compass), when + ": the compass is gone");
 			GlobalPos points = compass.get(DataComponents.LODESTONE_TRACKER).target().orElse(null);
 			check(want.equals(points), when + ": the compass points at " + points + ", not " + want);
 			check(holding(want).equals(List.of("7 minecraft:diamond", "1 minecraft:elytra")), when + ": it holds " + holding(want));
 		});
+	}
+
+	/** Where a death compass is given: Map++'s own slot, or the off hand without it. */
+	private static ItemStack compass(ServerPlayer player) {
+		ItemStack slotted = CompassesKeepTheirCount.inTheSlot(player);
+		return slotted.isEmpty() ? player.getItemBySlot(EquipmentSlot.OFFHAND) : slotted;
 	}
 
 	private static List<String> holding(GlobalPos head) {
