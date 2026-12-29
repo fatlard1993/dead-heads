@@ -36,7 +36,12 @@ public final class CompassSlot {
 		// there it keeps the slot, because losing a compass is worse than not being handed one.
 		if (!existing.isEmpty()) {
 			if (DeathCompass.isDeathCompass(existing)) return false;
-			if (!player.getInventory().add(existing.copy())) return false;
+			// What did not fit is left in the stack handed over, and is all that keeps the slot.
+			ItemStack left = existing.copy();
+			if (!player.getInventory().add(left)) {
+				if (left.getCount() < existing.getCount()) slots.setSlot(player, Main.SLOTS_NAMESPACE, MapPlusPlusInventory.COMPASS_SLOT, left);
+				return false;
+			}
 		}
 
 		slots.setSlot(player, Main.SLOTS_NAMESPACE, MapPlusPlusInventory.COMPASS_SLOT, compass);

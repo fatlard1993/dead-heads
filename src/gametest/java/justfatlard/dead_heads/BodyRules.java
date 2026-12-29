@@ -447,6 +447,7 @@ public final class BodyRules implements FabricClientGameTest {
 			ServerPlayer player = connection.getServerPlayer();
 			int found = 0;
 			for (int i = 0; i < player.getInventory().getContainerSize(); i++) if (which.test(player.getInventory().getItem(i))) found++;
+			if (which.test(CompassesKeepTheirCount.inTheSlot(player))) found++;
 			return found;
 		});
 	}
