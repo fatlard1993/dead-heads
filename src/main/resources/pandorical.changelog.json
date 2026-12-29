@@ -4,6 +4,10 @@
   ],
   "group": "Storage and crafting",
   "versions": {
+    "1.5.0": [
+      "A server can have a mob you kill leave its whole body in place of its head, a sheep in its own wool and a baby at its own size, holding the drops as the head does.",
+      "A head on the deck of a Big Boats ship sails with everything in it, and your death compass follows it."
+    ],
     "1.4.2": [
       "Going fast into new land no longer stops the server while the last solid ground you stood on is noted."
     ],

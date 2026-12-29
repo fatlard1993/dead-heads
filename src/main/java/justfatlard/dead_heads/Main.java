@@ -54,6 +54,7 @@ public class Main implements ModInitializer {
 		});
 		ServerLivingEntityEvents.AFTER_DEATH.register(Falls::onDeath);
 		ServerTickEvents.END_SERVER_TICK.register(DeadHeadManager::tick);
+		ServerTickEvents.END_SERVER_TICK.register(Bodies::tick);
 		ServerTickEvents.END_SERVER_TICK.register(Footing::track);
 		UseBlockCallback.EVENT.register(DeadHeadManager::onUseBlock);
 		UseBlockCallback.EVENT.register(SentHome::onUseBlock);

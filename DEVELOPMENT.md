@@ -10,6 +10,7 @@ For what the mod is and how it plays, see [README.md](README.md).
 | `DeadHeadManager.java` | Every tracked head: placing, opening, breaking, decay, persistence |
 | `DeathCompass.java` | Making a compass, giving it, and taking it back when it is spent |
 | `Bodies.java` | Whole bodies: whether one fits, and drawing it to whoever is sent the chunk. The head's block and record hold everything; no entity exists on the server |
+| `MobBodies.java` | Which mobs leave a whole body, how each lies, and what it looked like |
 | `Falls.java` | Which deaths fall limp, and what the fall ends as |
 | `Kept.java` | One item and the slot it came out of |
 | `Soulbound.java` | The enchantment, and carrying what wears it across the respawn |

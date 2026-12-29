@@ -6,12 +6,14 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityTypes;
@@ -22,11 +24,13 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.SkullBlock;
+import net.minecraft.world.phys.AABB;
 
 /**
  * A filled head on the deck of a real Big Boats ship moored over the End's void, sailed out and back
  * and then to another mooring: everything it held is still in it, nothing is spilled on the way, and
- * the compass to it is kept and points at it. Needs {@code -Ptest.addMods} with Big Boats in it.
+ * the compass to it is kept and points at it. Then a cow's whole body goes with it, to a mooring where
+ * she lies a quarter turn round: it still has its beef and lies the way the deck does. Needs {@code -Ptest.addMods} with Big Boats in it.
  */
 public final class HeadAboardShip implements FabricClientGameTest {
 	private static final int X = 3000, Z = 3000, DECK = 80, TOP = DECK + 1;
@@ -70,18 +74,89 @@ public final class HeadAboardShip implements FabricClientGameTest {
 				check(DeadHeadManager.headsOf(player.getUUID()).equals(List.of(GlobalPos.of(Level.END, head))), "the head is not on her deck to begin with: " + DeadHeadManager.headsOf(player.getUUID()));
 			});
 
-			sail(context, world, 0);
+			sail(context, world, 0, 0);
 			whole(world, head, "out and back");
 			if (carries) {
-				sail(context, world, 40);
+				sail(context, world, 40, 0);
 				whole(world, head.east(40), "at another mooring");
+				bodyAboard(context, world, head.east(40));
 				lostAtSea(context, world);
 			}
 			System.out.println("[dead-heads test] PASSED HeadAboardShip " + (carries ? "carried" : "left ashore"));
 		}
 	}
 
-	private static void castOff(TestSingleplayerContext world, double by) {
+	private static void bodyAboard(ClientGameTestContext context, TestSingleplayerContext world, BlockPos head) {
+		var server = world.getServer();
+		boolean body = DeadHeadsConfig.mobWholeBody(), limp = DeadHeadsConfig.mobRagdoll(), sharp = DeadHeadsConfig.sharpHarvest();
+		try {
+			BlockPos cow = head.west(4);
+			Direction feet = server.computeOnServer(s -> {
+				DeadHeadsConfig.setMobWholeBody(true);
+				DeadHeadsConfig.setMobRagdoll(false);
+				DeadHeadsConfig.setSharpHarvest(false);
+				ServerLevel end = s.getLevel(Level.END);
+				end.getGameRules().set(DeadHeadsGameRules.MOB_HEADS, true, s);
+				ServerPlayer player = world.getConnection().getServerPlayer();
+				player.setGameMode(GameType.SURVIVAL);
+				var dies = EntityTypes.COW.create(end, EntitySpawnReason.COMMAND);
+				dies.snapTo(cow.getX() + 0.5, cow.getY(), cow.getZ() + 0.5, 0, 0);
+				dies.setNoAi(true);
+				end.addFreshEntity(dies);
+				dies.hurtServer(end, end.damageSources().playerAttack(player), 0.01F);
+				MobHeads.beginCapture(dies);
+				dies.spawnAtLocation(end, new ItemStack(Items.BEEF));
+				MobHeads.endCapture(dies);
+				dies.discard();
+				player.setGameMode(GameType.SPECTATOR);
+				check(mobHeads().equals(List.of(GlobalPos.of(Level.END, cow))), "the cow's body is not on her deck to begin with: " + mobHeads());
+				check(entry(GlobalPos.of(Level.END, cow)).lying instanceof MobBodies.Carcass, "the cow left only its head on her deck");
+				return entry(GlobalPos.of(Level.END, cow)).lying.feet();
+			});
+
+			sail(context, world, 40, 90);
+			BlockPos now = server.computeOnServer(s -> {
+				List<GlobalPos> own = DeadHeadManager.headsOf(world.getConnection().getServerPlayer().getUUID());
+				check(own.size() == 1 && mobHeads().size() == 1, "turned: the heads are " + own + " and " + mobHeads());
+				GlobalPos lies = mobHeads().getFirst();
+				check(lies.pos().equals(own.getFirst().pos().north(4)), "turned: the cow is at " + lies.pos() + " with the head at " + own.getFirst().pos());
+				check(s.getLevel(Level.END).getBlockState(lies.pos()).getBlock() instanceof SkullBlock, "turned: no head stands at " + lies);
+				check(entry(lies).lying instanceof MobBodies.Carcass cows && cows.type() == EntityTypes.COW, "turned: what lies there is " + entry(lies).lying);
+				check(entry(lies).lying.feet() == feet.getClockWise(), "turned: its feet lay " + feet + " and lie " + entry(lies).lying.feet());
+				check(holding(lies).equals(List.of("1 minecraft:beef")), "turned: the cow holds " + holding(lies));
+				ServerPlayer player = world.getConnection().getServerPlayer();
+				player.teleportTo(s.getLevel(Level.END), lies.pos().getX() + 0.5, TOP + 4, lies.pos().getZ() + 0.5, java.util.Set.of(), 0, 90, true);
+				return lies.pos();
+			});
+			whole(world, now.south(4), "turned");
+			context.waitTicks(40);
+			String drawn = context.computeOnClient(client -> String.join(", ", client.level.getEntitiesOfClass(net.minecraft.world.entity.animal.cow.Cow.class, new AABB(now).inflate(3)).stream()
+				.map(one -> (one.isDeadOrDying() ? "dead" : "standing") + " " + Math.round(Mth.wrapDegrees(one.getYRot()))).toList()));
+			String want = "dead " + Math.round(MobBodies.yaw(MobBodies.Way.SIDE, feet.getClockWise()));
+			check(drawn.equals(want), "turned: a player sees the cow " + drawn + ", not " + want);
+			// Off her again, for what follows to be about the player's own head.
+			server.runOnServer(s -> s.getLevel(Level.END).removeBlock(now, false));
+			context.waitTicks(40);
+			server.runOnServer(s -> {
+				check(mobHeads().isEmpty() && spilled(s) == 1, "taken off her deck, the cow left " + mobHeads() + " and " + spilled(s) + " of its one beef");
+				s.getLevel(Level.END).getEntitiesOfClass(ItemEntity.class, new AABB(now).inflate(20)).forEach(Entity::discard);
+			});
+		} finally {
+			DeadHeadsConfig.setMobWholeBody(body);
+			DeadHeadsConfig.setMobRagdoll(limp);
+			DeadHeadsConfig.setSharpHarvest(sharp);
+		}
+	}
+
+	private static DeadHeadManager.DeadHeadEntry entry(GlobalPos head) {
+		return LostHeadErrands.entries().get(new DeadHeadManager.DimPos(head.dimension().identifier().toString(), head.pos()));
+	}
+
+	private static List<GlobalPos> mobHeads() {
+		return LostHeadErrands.entries().entrySet().stream().filter(one -> one.getValue().mobHead).map(one -> GlobalPos.of(Level.END, one.getKey().pos())).toList();
+	}
+
+	private static void castOff(TestSingleplayerContext world, double by, float turn) {
 		world.getServer().runOnServer(s -> {
 			Entity ship = ship(s);
 			ServerPlayer player = world.getConnection().getServerPlayer();
@@ -96,13 +171,13 @@ public final class HeadAboardShip implements FabricClientGameTest {
 			player.stopRiding();
 			player.setGameMode(GameType.SPECTATOR);
 			to(player, end, TOP + 6);
-			if (by != 0) sail(ship, by, 0);
+			if (by != 0 || turn != 0) sail(ship, by, turn);
 		});
 	}
 
-	private static void sail(ClientGameTestContext context, TestSingleplayerContext world, double by) {
+	private static void sail(ClientGameTestContext context, TestSingleplayerContext world, double by, float turn) {
 		var server = world.getServer();
-		castOff(world, by);
+		castOff(world, by, turn);
 		// Long enough for the once-a-second look at every head and compass to come round several times.
 		context.waitTicks(100);
 		server.runOnServer(s -> {
@@ -122,7 +197,7 @@ public final class HeadAboardShip implements FabricClientGameTest {
 	/** Knocked off her on the way: everything it held is dropped, and the compass has nothing left to point at. */
 	private static void lostAtSea(ClientGameTestContext context, TestSingleplayerContext world) {
 		var server = world.getServer();
-		castOff(world, 0);
+		castOff(world, 0, 0);
 		context.waitTicks(40);
 		server.runOnServer(s -> {
 			check(DeathCompass.isDeathCompass(world.getConnection().getServerPlayer().getItemBySlot(EquipmentSlot.OFFHAND)), "the compass was spent before the head was lost");
@@ -165,7 +240,7 @@ public final class HeadAboardShip implements FabricClientGameTest {
 	}
 
 	private static List<String> holding(GlobalPos head) {
-		return LostHeadErrands.entries().get(new DeadHeadManager.DimPos(head.dimension().identifier().toString(), head.pos())).items.stream()
+		return entry(head).items.stream()
 			.map(kept -> kept.stack().getCount() + " " + BuiltInRegistries.ITEM.getKey(kept.stack().getItem())).toList();
 	}
 
@@ -187,7 +262,7 @@ public final class HeadAboardShip implements FabricClientGameTest {
 	private static int spilled(MinecraftServer server) {
 		int found = 0;
 		for (Entity entity : server.getLevel(Level.END).getAllEntities()) {
-			if (entity instanceof ItemEntity item && (item.getItem().is(Items.DIAMOND) || item.getItem().is(Items.ELYTRA))) found++;
+			if (entity instanceof ItemEntity item && (item.getItem().is(Items.DIAMOND) || item.getItem().is(Items.ELYTRA) || item.getItem().is(Items.BEEF))) found++;
 		}
 		return found;
 	}

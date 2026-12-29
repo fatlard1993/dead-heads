@@ -16,7 +16,7 @@ You also respawn holding a compass pointed at it, because knowing your things ar
 
 Optionally, mobs do the same: one killed by a player leaves its drops in a head at the spot it fell, and that head rots if nobody claims it.
 
-A server can also have the dead leave their whole body instead of a head, and have them fall limp instead of toppling over. It can also ask for something sharp to get the meat and leather off an animal.
+A server can also have dead players, mobs or both leave their whole body instead of a head, and have them fall limp instead of toppling over. It can also ask for something sharp to get the meat and leather off an animal.
 
 ## The few things to know
 
@@ -41,7 +41,7 @@ A server can also have the dead leave their whole body instead of a head, and ha
 
 ### Configuration
 
-With Pandorical installed, all eight are on the Dead Heads page of the mod menu, for ops. The file is where they are kept, `config/dead-heads.properties`:
+With Pandorical installed, all nine are on the Dead Heads page of the mod menu, for ops. The file is where they are kept, `config/dead-heads.properties`:
 
 | Key | Default | |
 |---|---|---|
@@ -50,6 +50,7 @@ With Pandorical installed, all eight are on the Dead Heads page of the mod menu,
 | `mob_heads_default` | false | Starting value of the game rule for new worlds |
 | `mob_head_decay_seconds` | 600 | How long an unclaimed mob head lasts. 0 keeps them forever |
 | `death_leaves` | head | What a dead player leaves: `head`, or `body` for a whole body lying where they fell |
+| `mob_leaves` | head | What a mob leaves where it leaves a head: `head`, or `body` for [the whole mob](docs/bodies.md#a-mobs-whole-body) |
 | `ragdoll` | false | A dying player falls limp, for players with Pandorical to see |
 | `mob_ragdoll` | false | The same for mobs |
 | `sharp_harvest` | false | Meat and leather come off an animal only with [something sharp](docs/mob-heads.md#meat-and-leather-need-a-blade) in hand |

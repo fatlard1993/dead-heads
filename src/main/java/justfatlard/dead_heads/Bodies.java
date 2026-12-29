@@ -25,6 +25,7 @@ import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
 import net.minecraft.network.protocol.game.ClientboundBundlePacket;
 import net.minecraft.network.protocol.game.ClientboundRemoveEntitiesPacket;
 import net.minecraft.network.protocol.game.ClientboundSetEntityDataPacket;
+import net.minecraft.network.protocol.game.ClientboundUpdateAttributesPacket;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceKey;
@@ -35,12 +36,14 @@ import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.Interaction;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.decoration.Mannequin;
 import net.minecraft.world.entity.player.PlayerModelPart;
 import net.minecraft.world.item.component.ResolvableProfile;
@@ -71,11 +74,20 @@ public final class Bodies {
 	 * @param profile the player as they looked, their skin with it
 	 * @param hidden  the layers of the skin they had switched off
 	 */
-	record Lying(Direction feet, ResolvableProfile profile, List<PlayerModelPart> hidden, HumanoidArm arm) {
-		/** The same body, its feet this way: the ground it lies on has been turned. */
-		Lying turnedTo(Direction feet) {
+	record Lying(Direction feet, ResolvableProfile profile, List<PlayerModelPart> hidden, HumanoidArm arm) implements Shape {
+		@Override
+		public Lying turnedTo(Direction feet) {
 			return new Lying(feet, profile, hidden, arm);
 		}
+	}
+
+	/** A body to draw from a head: a player's, or a mob's. */
+	sealed interface Shape permits Lying, MobBodies.Carcass {
+		/** The way from the head to the feet. */
+		Direction feet();
+
+		/** The same body, its feet this way: the ground it lies on has been turned. */
+		Shape turnedTo(Direction feet);
 	}
 
 	/** From the head's middle to the soles, for a player's figure and for the longer skeleton's. */
@@ -105,6 +117,12 @@ public final class Bodies {
 	private static final Map<UUID, IntList> keptWhileDead = new HashMap<>();
 	private static @Nullable MinecraftServer server;
 
+	private record Coming(DimPos key, DeadHeadEntry entry, int tick) {}
+
+	private static final List<Coming> coming = new ArrayList<>();
+	/** How long the game takes over a death before it takes the dead away. */
+	private static final int DYING = 20;
+
 	static void begin(MinecraftServer started) {
 		clear();
 		server = started;
@@ -115,6 +133,7 @@ public final class Bodies {
 		byChunk.clear();
 		byId.clear();
 		keptWhileDead.clear();
+		coming.clear();
 		server = null;
 	}
 
@@ -134,10 +153,7 @@ public final class Bodies {
 		if (first.getAxis().isVertical()) first = Direction.SOUTH;
 		for (Direction feet : new Direction[] {first, first.getClockWise(), first.getCounterClockWise(), first.getOpposite()}) {
 			BlockPos beside = head.relative(feet);
-			if (!level.hasChunkAt(beside)) continue;
-			BlockState there = level.getBlockState(beside);
-			if (!there.getCollisionShape(level, beside).isEmpty() || there.getFluidState().is(net.minecraft.tags.FluidTags.LAVA)
-					|| !ground(level, beside.below())) continue;
+			if (!clear(level, beside)) continue;
 			List<PlayerModelPart> hidden = new ArrayList<>();
 			for (PlayerModelPart part : PlayerModelPart.values()) if (!player.isModelPartShown(part)) hidden.add(part);
 			return new Lying(feet, ResolvableProfile.createResolved(player.getGameProfile()), List.copyOf(hidden), player.getMainArm());
@@ -145,8 +161,16 @@ public final class Bodies {
 		return null;
 	}
 
+	/** Room for part of a body here, and something under it. */
+	static boolean clear(ServerLevel level, BlockPos beside) {
+		if (!level.hasChunkAt(beside)) return false;
+		BlockState there = level.getBlockState(beside);
+		return there.getCollisionShape(level, beside).isEmpty() && !there.getFluidState().is(net.minecraft.tags.FluidTags.LAVA)
+			&& ground(level, beside.below());
+	}
+
 	/** Something to lie on whose top is the block's, near enough: a farm's soil or a path is. */
-	private static boolean ground(ServerLevel level, BlockPos pos) {
+	static boolean ground(ServerLevel level, BlockPos pos) {
 		var shape = level.getBlockState(pos).getCollisionShape(level, pos);
 		double top = shape.isEmpty() ? 0 : shape.max(Direction.Axis.Y);
 		return top >= 0.87 && top <= 1;
@@ -173,6 +197,35 @@ public final class Bodies {
 		ServerLevel level = server == null ? null : server.getLevel(figure.dimension);
 		if (level == null) return;
 		for (ServerPlayer viewer : PlayerLookup.tracking(level, figure.head)) send(viewer, level, figure);
+	}
+
+	/** A mob's body: there at once for a limp fall to end as, and otherwise once the mob itself has toppled and gone. */
+	static void showMob(DimPos key, DeadHeadEntry entry) {
+		if (entry.lying == null) return;
+		if (server == null || Falls.mobsFallLimp()) show(key, entry);
+		else coming.add(new Coming(key, entry, server.getTickCount() + DYING));
+	}
+
+	static void tick(MinecraftServer ticking) {
+		if (coming.isEmpty()) return;
+		coming.removeIf(one -> {
+			if (ticking.getTickCount() < one.tick) return false;
+			if (DeadHeadManager.stillStands(one.key, one.entry)) show(one.key, one.entry);
+			return true;
+		});
+	}
+
+	/** How many mobs' bodies lie in this chunk, those on their way among them. */
+	static int mobsInChunk(ServerLevel level, BlockPos pos) {
+		ChunkPos chunk = ChunkPos.containing(pos);
+		var chunks = byChunk.get(level.dimension());
+		List<Figure> here = chunks == null ? null : chunks.get(chunk.pack());
+		int found = here == null ? 0 : (int) here.stream().filter(one -> one.entry.mobHead).count();
+		String dimension = level.dimension().identifier().toString();
+		for (Coming one : coming) {
+			if (one.key.dimension().equals(dimension) && ChunkPos.containing(one.key.pos()).equals(chunk) && DeadHeadManager.stillStands(one.key, one.entry)) found++;
+		}
+		return found;
 	}
 
 	/** The head here is gone, and its body with it. */
@@ -234,16 +287,18 @@ public final class Bodies {
 	}
 
 	private static boolean make(ServerLevel level, Figure figure) {
-		Lying lying = figure.entry.lying;
-		boolean bones = figure.entry.unlocked;
-		LivingEntity body = bones ? EntityTypes.SKELETON.create(level, EntitySpawnReason.LOAD) : mannequin(level, lying);
+		Shape lying = figure.entry.lying;
+		LivingEntity body = switch (lying) {
+			case Lying player when figure.entry.unlocked -> asleep(EntityTypes.SKELETON.create(level, EntitySpawnReason.LOAD));
+			case Lying player -> asleep(mannequin(level, player));
+			case MobBodies.Carcass carcass -> MobBodies.figure(level, figure.head, carcass);
+		};
 		if (body == null) return false;
-		Vec3 feet = feet(figure.head, lying, bones);
-		float yaw = yaw(lying.feet());
+		Vec3 feet = feet(figure);
+		float yaw = yaw(lying);
 		body.snapTo(feet.x, feet.y, feet.z, yaw, 0F);
 		body.setYHeadRot(yaw);
 		body.setYBodyRot(yaw);
-		body.setPose(Pose.SLEEPING);
 		body.setNoGravity(true);
 		body.setSilent(true);
 		if (body instanceof Mob mob) mob.setNoAi(true);
@@ -251,10 +306,13 @@ public final class Bodies {
 		List<Packet<? super ClientGamePacketListener>> packets = new ArrayList<>();
 		List<Entity> all = new ArrayList<>();
 		all.add(body);
-		for (double along : new double[] {0.6, 1.2}) {
+		boolean side = lying instanceof MobBodies.Carcass carcass && carcass.way() == MobBodies.Way.SIDE;
+		double length = lying instanceof MobBodies.Carcass carcass ? carcass.height() : 1.8;
+		for (double along : side ? new double[] {0} : new double[] {0.6, 1.2, 1.8, 2.4}) {
+			if (along > length - 0.35 && !side) break;
 			Interaction click = new Interaction(EntityTypes.INTERACTION, level);
-			click.setWidth(0.6F);
-			click.setHeight(0.4F);
+			click.setWidth(side ? (float) Math.clamp(length, 0.6, 1.6) : 0.6F);
+			click.setHeight(side ? (float) Math.clamp(MobBodies.lift((MobBodies.Carcass) lying) * 2, 0.4, 0.9) : 0.4F);
 			click.setResponse(true);
 			click.snapTo(figure.head.getX() + 0.5 + lying.feet().getStepX() * along, figure.head.getY(),
 				figure.head.getZ() + 0.5 + lying.feet().getStepZ() * along, 0F, 0F);
@@ -270,8 +328,15 @@ public final class Bodies {
 			var data = one.getEntityData().getNonDefaultValues();
 			if (data != null) packets.add(new ClientboundSetEntityDataPacket(one.getId(), data));
 		}
+		var scale = body.getAttribute(Attributes.SCALE);
+		if (scale != null && scale.getValue() != 1) packets.add(new ClientboundUpdateAttributesPacket(body.getId(), List.of(scale)));
 		figure.arrives = new ClientboundBundlePacket(packets);
 		return true;
+	}
+
+	private static @Nullable LivingEntity asleep(@Nullable LivingEntity body) {
+		if (body != null) body.setPose(Pose.SLEEPING);
+		return body;
 	}
 
 	/** Read from its saved form, where the game lets anybody say what a mannequin is. */
@@ -300,8 +365,15 @@ public final class Bodies {
 		};
 	}
 
-	private static Vec3 feet(BlockPos head, Lying lying, boolean bones) {
-		double length = bones ? BONES_LENGTH : PLAYER_LENGTH;
+	private static float yaw(Shape lying) {
+		return lying instanceof MobBodies.Carcass carcass ? MobBodies.yaw(carcass.way(), carcass.feet()) : yaw(lying.feet());
+	}
+
+	private static Vec3 feet(Figure figure) {
+		BlockPos head = figure.head;
+		Shape lying = figure.entry.lying;
+		if (lying instanceof MobBodies.Carcass carcass) return MobBodies.feet(head, carcass);
+		double length = figure.entry.unlocked ? BONES_LENGTH : PLAYER_LENGTH;
 		return new Vec3(head.getX() + 0.5 + lying.feet().getStepX() * length, head.getY() + LIFT, head.getZ() + 0.5 + lying.feet().getStepZ() * length);
 	}
 
@@ -311,8 +383,7 @@ public final class Bodies {
 		if (figure == null) return null;
 		ServerLevel level = server == null ? null : server.getLevel(figure.dimension);
 		if (level == null || figure.arrives == null && !make(level, figure)) return null;
-		Lying lying = figure.entry.lying;
-		return new Falls.Rest(figure.ids[0], feet(figure.head, lying, figure.entry.unlocked), yaw(lying.feet()));
+		return new Falls.Rest(figure.ids[0], feet(figure), yaw(figure.entry.lying));
 	}
 
 	/**
@@ -336,8 +407,19 @@ public final class Bodies {
 		return figure == null || figure.ids == null ? new int[0] : figure.ids.clone();
 	}
 
-	static void write(CompoundTag tag, Lying lying, RegistryOps<Tag> ops) {
+	static void write(CompoundTag tag, Shape shape, RegistryOps<Tag> ops) {
 		CompoundTag body = new CompoundTag();
+		if (shape instanceof MobBodies.Carcass carcass) {
+			body.store("feet", Direction.CODEC, carcass.feet());
+			body.putString("way", carcass.way().name());
+			body.store("type", EntityType.CODEC, carcass.type());
+			body.put("look", carcass.look());
+			body.putFloat("height", carcass.height());
+			body.putFloat("width", carcass.width());
+			tag.put("mobBody", body);
+			return;
+		}
+		Lying lying = (Lying) shape;
 		body.store("feet", Direction.CODEC, lying.feet());
 		body.store("profile", ResolvableProfile.CODEC, ops, lying.profile());
 		body.store("hidden", PlayerModelPart.CODEC.listOf(), lying.hidden());
@@ -346,7 +428,15 @@ public final class Bodies {
 	}
 
 	/** Null for a head without one, and for one that cannot be read: the head is still a head. */
-	static @Nullable Lying read(CompoundTag tag, RegistryOps<Tag> ops) {
+	static @Nullable Shape read(CompoundTag tag, RegistryOps<Tag> ops) {
+		CompoundTag mob = tag.getCompound("mobBody").orElse(null);
+		if (mob != null) {
+			Direction feet = mob.read("feet", Direction.CODEC).orElse(null);
+			EntityType<?> type = mob.read("type", EntityType.CODEC).orElse(null);
+			if (feet == null || feet.getAxis().isVertical() || type == null) return null;
+			return new MobBodies.Carcass(feet, mob.getStringOr("way", "").equals("BACK") ? MobBodies.Way.BACK : MobBodies.Way.SIDE, type,
+				mob.getCompoundOrEmpty("look"), mob.getFloatOr("height", 1F), mob.getFloatOr("width", 1F));
+		}
 		CompoundTag body = tag.getCompound("body").orElse(null);
 		if (body == null) return null;
 		Direction feet = body.read("feet", Direction.CODEC).orElse(null);

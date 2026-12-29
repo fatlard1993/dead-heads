@@ -18,6 +18,7 @@ public class DeadHeadsConfig {
 	private static boolean mobHeadsDefault = false;
 	private static int mobHeadDecaySeconds = 600;
 	private static boolean wholeBody = false;
+	private static boolean mobWholeBody = false;
 	private static boolean ragdoll = false;
 	private static boolean mobRagdoll = false;
 	private static boolean sharpHarvest = false;
@@ -53,6 +54,10 @@ public class DeadHeadsConfig {
 			# they fell, in their skin. Both hold everything the same way.
 			death_leaves=head
 
+			# What a mob leaves where it leaves a head: head, or body for the whole mob
+			# lying where it fell. Needs mob heads, or sharp_harvest for animals.
+			mob_leaves=head
+
 			# A dying player falls limp the way they were knocked, instead of the
 			# game's sideways topple. Seen by players with Pandorical.
 			ragdoll=false
@@ -85,7 +90,8 @@ public class DeadHeadsConfig {
 		lostHeadDays = getInt(props, "lost_head_days", lostHeadDays);
 		mobHeadsDefault = getBoolean(props, "mob_heads_default", mobHeadsDefault);
 		mobHeadDecaySeconds = getInt(props, "mob_head_decay_seconds", mobHeadDecaySeconds);
-		wholeBody = getWholeBody(props);
+		wholeBody = getWholeBody(props, "death_leaves");
+		mobWholeBody = getWholeBody(props, "mob_leaves");
 		ragdoll = getBoolean(props, "ragdoll", ragdoll);
 		mobRagdoll = getBoolean(props, "mob_ragdoll", mobRagdoll);
 		sharpHarvest = getBoolean(props, "sharp_harvest", sharpHarvest);
@@ -106,15 +112,17 @@ public class DeadHeadsConfig {
 
 	/** Whether a player's death leaves a whole body, and not a head alone. */
 	public static boolean wholeBody() { return wholeBody; }
+	/** Whether a mob that leaves a head leaves a whole body in its place. */
+	public static boolean mobWholeBody() { return mobWholeBody; }
 	public static boolean ragdoll() { return ragdoll; }
 	public static boolean mobRagdoll() { return mobRagdoll; }
 	public static boolean sharpHarvest() { return sharpHarvest; }
 
-	private static boolean getWholeBody(Properties props) {
-		String value = props.getProperty("death_leaves", "head").trim();
+	private static boolean getWholeBody(Properties props, String key) {
+		String value = props.getProperty(key, "head").trim();
 		if (value.equalsIgnoreCase("body")) return true;
 		if (!value.isEmpty() && !value.equalsIgnoreCase("head")) {
-			LOGGER.warn("[{}] Invalid value for 'death_leaves': '{}', using head", Main.MOD_ID, value);
+			LOGGER.warn("[{}] Invalid value for '{}': '{}', using head", Main.MOD_ID, key, value);
 		}
 		return false;
 	}
@@ -184,6 +192,7 @@ public class DeadHeadsConfig {
 	public static void setMobHeadDecaySeconds(int seconds) { mobHeadDecaySeconds = seconds; store("mob_head_decay_seconds", String.valueOf(seconds)); }
 
 	public static void setWholeBody(boolean on) { wholeBody = on; store("death_leaves", on ? "body" : "head"); }
+	public static void setMobWholeBody(boolean on) { mobWholeBody = on; store("mob_leaves", on ? "body" : "head"); }
 	public static void setRagdoll(boolean on) { ragdoll = on; store("ragdoll", String.valueOf(on)); }
 	public static void setMobRagdoll(boolean on) { mobRagdoll = on; store("mob_ragdoll", String.valueOf(on)); }
 	public static void setSharpHarvest(boolean on) { sharpHarvest = on; store("sharp_harvest", String.valueOf(on)); }
@@ -214,6 +223,13 @@ public class DeadHeadsConfig {
 			.choice("deathLeaves", "A dead player leaves", leaves, "head")
 			.describe("A head, or a whole body lying where they fell, in their skin. Both hold everything the same way; ones already lying there stay as they are")
 			.backedBy(player -> wholeBody() ? "body" : "head", (player, v) -> setWholeBody(v.equals("body")));
+		java.util.Map<String, String> mobLeaves = new java.util.LinkedHashMap<>();
+		mobLeaves.put("head", "Its head");
+		mobLeaves.put("body", "Its whole body");
+		justfatlard.pandorical.api.PandoricalApi.settings().serverGroup(Main.MOD_ID, "Dead Heads")
+			.choice("mobLeaves", "A dead mob leaves", mobLeaves, "head")
+			.describe("Where a mob you kill leaves a head: that, or the whole mob lying where it fell. Needs mob heads on, or for animals, meat and leather needing a blade")
+			.backedBy(player -> mobWholeBody() ? "body" : "head", (player, v) -> setMobWholeBody(v.equals("body")));
 		justfatlard.pandorical.api.PandoricalApi.settings().serverGroup(Main.MOD_ID, "Dead Heads")
 			.toggle("ragdoll", "Players fall limp", false)
 			.describe("A dying player tumbles the way they were knocked, instead of toppling sideways. Seen by players with Pandorical")

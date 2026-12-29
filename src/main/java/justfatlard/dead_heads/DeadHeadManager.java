@@ -93,16 +93,16 @@ public class DeadHeadManager {
 	/** Players whose next head is nobody's in particular: a potion took them there. */
 	private static final Set<UUID> unlockNextDeath = ConcurrentHashMap.newKeySet();
 
-	private record Placed(UUID player, DimPos head) {}
+	private record Placed(UUID dead, DimPos head) {}
 
 	/** The head the death going on now has left, for the fall that ends on it. */
 	private static Placed lastPlaced;
 
-	/** The head this player's death has just left, or null; asked once a death. */
-	static DimPos takeLastPlaced(ServerPlayer player) {
+	/** The head this player's death has just left, or the one under this mob's body, or null; asked once a death. */
+	static DimPos takeLastPlaced(LivingEntity dead) {
 		Placed placed = lastPlaced;
 		lastPlaced = null;
-		return placed != null && placed.player().equals(player.getUUID()) ? placed.head() : null;
+		return placed != null && placed.dead().equals(dead.getUUID()) ? placed.head() : null;
 	}
 
 	public static void unlockNextDeath(UUID player) {
@@ -326,6 +326,11 @@ public class DeadHeadManager {
 		return entries.containsKey(keyFor(at));
 	}
 
+	/** Whether this very head still stands here. */
+	static boolean stillStands(DimPos key, DeadHeadEntry entry) {
+		return entries.get(key) == entry;
+	}
+
 	static class DeadHeadEntry {
 		/** Null for mob heads: they belong to nobody, exactly like the item entities they replace. */
 		final UUID ownerUuid;
@@ -339,7 +344,7 @@ public class DeadHeadManager {
 		/** Everywhere a ship has taken it up from: what a compass made or left since may still point at. */
 		final Set<DimPos> left = new java.util.LinkedHashSet<>();
 		/** How the body drawn from this head lies, or null for a head alone. */
-		Bodies.Lying lying;
+		Bodies.Shape lying;
 
 		DeadHeadEntry(UUID ownerUuid, String ownerName, List<Kept> items, long deathTimeMs, boolean mobHead, boolean unlocked) {
 			this.ownerUuid = ownerUuid;
@@ -463,7 +468,8 @@ public class DeadHeadManager {
 
 		if (headPos == null) return false;
 
-		int rotation = Mth.floor((mob.getYRot() * 16.0F / 360.0F) + 0.5F) & 15;
+		Bodies.Shape lying = DeadHeadsConfig.mobWholeBody() ? MobBodies.lying(mob, level, headPos) : null;
+		int rotation = lying != null ? Bodies.skullRotation(lying.feet()) : Mth.floor((mob.getYRot() * 16.0F / 360.0F) + 0.5F) & 15;
 		BlockState headState = MobHeads.headBlockFor(mob.getType())
 			.defaultBlockState()
 			.setValue(SkullBlock.ROTATION, rotation);
@@ -478,7 +484,11 @@ public class DeadHeadManager {
 			true
 		);
 		entry.toCutUp = toCutUp;
-		entries.put(keyFor(level, headPos), entry);
+		entry.lying = lying;
+		DimPos key = keyFor(level, headPos);
+		entries.put(key, entry);
+		Bodies.showMob(key, entry);
+		lastPlaced = lying == null ? null : new Placed(mob.getUUID(), key);
 		dirty = true;
 		return true;
 	}
@@ -831,6 +841,7 @@ public class DeadHeadManager {
 					level.removeBlock(dimPos.pos(), false);
 					MobHeads.fertilize(level, dimPos.pos(), charges);
 					iter.remove();
+					Bodies.gone(dimPos);
 					dirty = true;
 				}
 				continue;

@@ -8,6 +8,7 @@ Off unless the server turns it on: `/gamerule dead-heads:mob_heads true`, per wo
 - **Nothing dropped means no head.**
 - **Bosses are excluded.** A unique drop on a decay timer is a bad trade.
 - **Experience is untouched.** XP orbs drop and behave normally.
+- **They can be bodies.** A server can have the [whole mob](bodies.md#a-mobs-whole-body) lie there in place of its head.
 - **They rot.** An unclaimed mob head disappears after a while and its contents are consumed rather than dropped: the ground around it gets a bonemeal growth instead, scaled to how much was inside. Take the kill before it turns, or feed the garden.
 
 Player death heads never rot, and none of this touches them.

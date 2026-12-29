@@ -30,7 +30,7 @@ public final class Falls {
 
 	/** After everything else a death does, so the head it left is there to land on. */
 	public static void onDeath(LivingEntity dying, DamageSource source) {
-		DimPos head = dying instanceof ServerPlayer player ? DeadHeadManager.takeLastPlaced(player) : null;
+		DimPos head = DeadHeadManager.takeLastPlaced(dying);
 		if (!(dying.level() instanceof ServerLevel level) || dying.getY() < level.getMinY()) return;
 		if (dying instanceof ServerPlayer player) {
 			if (!DeadHeadsConfig.ragdoll() || player.isSpectator()) return;
@@ -55,6 +55,10 @@ public final class Falls {
 		} catch (LinkageError e) {
 			tooOld();
 		}
+	}
+
+	static boolean mobsFallLimp() {
+		return DeadHeadsConfig.mobRagdoll() && usable();
 	}
 
 	private static boolean usable() {
