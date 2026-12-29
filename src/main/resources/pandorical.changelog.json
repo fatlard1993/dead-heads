@@ -4,6 +4,9 @@
   ],
   "group": "Storage and crafting",
   "versions": {
+    "1.4.1": [
+      "Compasses moved aside for a death compass are as many as they were, however full your pack is."
+    ],
     "1.4.0": [
       "A server can have meat and leather need something sharp: an animal you kill leaves a skull, and only a sword, an axe or a throwing knife gets them out of it."
     ],
