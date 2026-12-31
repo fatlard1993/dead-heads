@@ -1,6 +1,7 @@
 package justfatlard.dead_heads;
 
 import java.io.IOException;
+import java.lang.reflect.Field;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -26,9 +27,6 @@ import net.minecraft.world.level.storage.LevelResource;
  * errand, and what was sent home by mail.
  */
 public final class SavesAgain implements FabricClientGameTest {
-	/** Saves are at most every half minute, by the clock. */
-	private static final long PATIENCE_MS = 50_000;
-
 	@Override
 	public void runTest(ClientGameTestContext context) {
 		try (TestSingleplayerContext world = context.worldBuilder().create()) {
@@ -51,8 +49,11 @@ public final class SavesAgain implements FabricClientGameTest {
 				LostHeads.begin(somebody, new LostHeads.Search(GlobalPos.of(Level.OVERWORLD, BlockPos.ZERO), 1L, "Sam", "", "", "Ro", somebody));
 				SentHome.pack(new DeadHeadManager.DeadHeadEntry(somebody, "Sam", List.of(Kept.loose(new ItemStack(Items.DIAMOND))), 1L, false, true));
 			});
-			long until = System.currentTimeMillis() + PATIENCE_MS;
-			while (System.currentTimeMillis() < until) context.waitTicks(20);
+			for (int time = 0; time < 3; time++) {
+				halfMinuteOn(server);
+				context.waitTicks(41);
+				if (server.computeOnServer(s -> lastSave(false)) == 0 && time == 0) throw new AssertionError("no save was tried, so nothing here is tested");
+			}
 			if (saved(file, "entries") != 0) throw new AssertionError("the save went through with a folder in its way, so nothing here is tested");
 
 			try {
@@ -61,13 +62,29 @@ public final class SavesAgain implements FabricClientGameTest {
 			} catch (IOException e) {
 				throw new AssertionError(e);
 			}
-			until = System.currentTimeMillis() + PATIENCE_MS;
-			while (saved(file, "entries") == 0) {
-				if (System.currentTimeMillis() > until) throw new AssertionError("a head whose save failed was never saved once there was room");
-				context.waitTicks(20);
+			for (int time = 0; saved(file, "entries") == 0; time++) {
+				if (time == 40) throw new AssertionError("a head whose save failed was never saved once there was room");
+				halfMinuteOn(server);
+				context.waitTicks(41);
 			}
 			if (saved(file, "searches") == 0) throw new AssertionError("an errand whose save failed was never saved once there was room");
 			if (saved(file, "sentHome") == 0) throw new AssertionError("things sent home whose save failed were never saved once there was room");
+		}
+	}
+
+	/** Saves are at most every half minute, by the clock: as though the last was long ago, so that none is sat out. */
+	private static void halfMinuteOn(TestServerContext server) {
+		server.runOnServer(s -> lastSave(true));
+	}
+
+	private static long lastSave(boolean forget) {
+		try {
+			Field field = DeadHeadManager.class.getDeclaredField("lastSaveTimeMs");
+			field.setAccessible(true);
+			if (forget) field.setLong(null, 0);
+			return field.getLong(null);
+		} catch (ReflectiveOperationException e) {
+			throw new AssertionError(e);
 		}
 	}
 
