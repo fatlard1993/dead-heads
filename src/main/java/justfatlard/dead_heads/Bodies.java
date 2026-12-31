@@ -163,7 +163,7 @@ public final class Bodies {
 
 	/** Room for part of a body here, and something under it. */
 	static boolean clear(ServerLevel level, BlockPos beside) {
-		if (!level.hasChunkAt(beside)) return false;
+		if (!Land.here(level, beside)) return false;
 		BlockState there = level.getBlockState(beside);
 		return there.getCollisionShape(level, beside).isEmpty() && !there.getFluidState().is(net.minecraft.tags.FluidTags.LAVA)
 			&& ground(level, beside.below());

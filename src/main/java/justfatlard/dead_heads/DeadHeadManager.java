@@ -59,6 +59,8 @@ import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.phys.BlockHitResult;
 
 public class DeadHeadManager {
+	/** Bone meal wanders up to seven blocks over grass, and each block it grows reads the next. */
+	private static final int GRASS_REACH = 8;
 	private static final Map<DimPos, DeadHeadEntry> entries = new HashMap<>();
 	private static int tickCounter = 0;
 	private static boolean dirty = false;
@@ -818,9 +820,9 @@ public class DeadHeadManager {
 			ServerLevel level = server.getLevel(dimKey);
 			if (level == null) continue;
 
-			// getBlockState force-loads the chunk, and with mob heads there can be
-			// a lot of these, so heads in unloaded chunks wait their turn instead
-			if (!level.hasChunkAt(dimPos.pos())) continue;
+			// A head in land not here waits its turn: with mob heads there can be a lot of these. What
+			// lies about it too, which unlocking it reads, or a mob's feeding the grass as it rots.
+			if (!Land.around(level, dimPos.pos(), entry.mobHead ? GRASS_REACH : 1)) continue;
 
 			BlockState state = level.getBlockState(dimPos.pos());
 			boolean isSkull = state.getBlock() instanceof SkullBlock;
@@ -886,7 +888,7 @@ public class DeadHeadManager {
 			DimPos last = null;
 			for (DimPos from : head.entry.left) last = from;
 			ServerLevel level = server.getLevel(globalPos(last).dimension());
-			if (level == null || !level.hasChunkAt(last.pos())) return false;
+			if (level == null || !Land.here(level, last.pos())) return false;
 			head.unsure = false;
 			if (entries.containsKey(last) || !(level.getBlockState(last.pos()).getBlock() instanceof SkullBlock)) return false;
 			head.entry.left.remove(last);
